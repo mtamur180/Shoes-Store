@@ -1,145 +1,25 @@
-import {
-  StockAvailabillity,
-  UrgencyText,
-
-  ProductTabs,
-  SingleProductDynamicFields,
-  
-} from "@/components";
-import apiClient from "@/lib/api";
+import type { Metadata } from "next";
 import Image from "next/image";
-import { notFound } from "next/navigation";
-import React from "react";
-import { FaSquareFacebook } from "react-icons/fa6";
-import { FaSquareXTwitter } from "react-icons/fa6";
-import { FaSquarePinterest } from "react-icons/fa6";
-import { sanitize } from "@/lib/sanitize";
+import Link from "next/link";
+import ProductHero from "@/components/pdp/ProductHero";
+import LookbookStrip from "@/components/pdp/LookbookStrip";
+import RelatedProducts from "@/components/pdp/RelatedProducts";
+import CraftsmanshipSection from "@/components/pdp/CraftsmanshipSection";
+import ReviewsSection from "@/components/pdp/ReviewsSection";
+import StickyBottomBar from "@/components/pdp/StickyBottomBar";
+import { getPdpProduct } from "@/lib/pdp";
 
-interface ImageItem {
-  imageID: string;
-  productID: string;
-  image: string;
+type Props = { params: Promise<{ productSlug: string }> };
+const domain = process.env.NEXT_PUBLIC_SITE_URL || "https://yourdomain.com";
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const product = await getPdpProduct((await params).productSlug);
+  return { title: `${product.title} - ${product.material} | STRIDE`, description: product.description, alternates: { canonical: `${domain}/products/${product.slug}` }, openGraph: { images: [product.variants[0].images[0]] }, twitter: { card: "summary_large_image" } };
 }
 
-interface SingleProductPageProps {
-  params: Promise<{  productSlug: string, id: string }>;
+export default async function ProductPage({ params }: Props) {
+  const product = await getPdpProduct((await params).productSlug);
+  const jsonLd = { "@context": "https://schema.org", "@type": "Product", name: product.title, description: product.description, image: product.variants.flatMap((variant) => variant.images), brand: { "@type": "Brand", name: "STRIDE" }, offers: { "@type": "Offer", priceCurrency: "USD", price: product.price, availability: "https://schema.org/InStock" }, aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviewCount }, review: product.reviews.map((review) => ({ "@type": "Review", author: { "@type": "Person", name: review.name }, reviewRating: { "@type": "Rating", ratingValue: review.rating, bestRating: 5 }, reviewBody: review.body, datePublished: review.date })) };
+  const lookbookSlides = product.variants[0].images.map((image, index) => ({ id: image, imageUrl: image, alt: `${product.title} lookbook ${index + 1}`, ...(index === 0 ? { title: product.title, subtitle: "Premium leather, classic western silhouette" } : {}) }));
+  return <main className="bg-white text-[#1a1a1a]"><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} /><ProductHero product={product} /><LookbookStrip slides={lookbookSlides} /><RelatedProducts product={product} /><CraftsmanshipSection /><ReviewsSection product={product} /><section className="bg-[#f4f2ee] px-5 py-24 text-center sm:px-8"><p className="text-xs font-semibold uppercase tracking-[.18em]">Made in León</p><h2 className="font-editorial mt-5 text-5xl">The Core Collection</h2><p className="mx-auto mt-6 max-w-2xl leading-7 text-stone-700">Footwear built on generations of craft, made to be worn hard and remembered long after the road ends.</p><Link href="/shop" className="mt-8 inline-block border-b border-black pb-2 text-xs font-semibold uppercase tracking-[.14em]">Learn more</Link></section><section className="grid gap-3 bg-white p-3 md:grid-cols-3">{[["The Everyday", "/editorial/holiday-lifestyle.png"], ["Men's Boots", "/editorial/ranch-boots.png"], ["Women's Boots", "/editorial/western-hero.png"]].map(([title, image]) => <article key={title} className="relative min-h-[520px] overflow-hidden"><Image src={image} alt={title} fill className="object-cover" /><div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" /><div className="relative flex min-h-[520px] flex-col justify-end p-8 text-white"><h3 className="font-editorial text-4xl">{title}</h3><Link href="/shop" className="mt-5 w-fit border-b border-white pb-2 text-xs font-semibold uppercase tracking-[.14em]">Shop now</Link></div></article>)}</section><section className="grid bg-[#1a1a1a] px-5 py-12 text-white sm:px-8 md:grid-cols-3">{[["Fast & Free Shipping", "Free standard shipping over $150."], ["Extended Holiday Returns", "Thirty days to find your perfect fit."], ["Family Owned", "Craft-led footwear with a point of view."]].map(([title, copy]) => <div key={title} className="border-b border-white/20 py-6 md:border-b-0 md:border-r md:px-8"><h3 className="text-xs font-semibold uppercase tracking-[.14em]">{title}</h3><p className="mt-3 text-sm text-stone-300">{copy}</p></div>)}</section><StickyBottomBar product={product} /></main>;
 }
-
-const SingleProductPage = async ({ params }: SingleProductPageProps) => {
-  const paramsAwaited = await params;
-  // sending API request for a single product with a given product slug
-  const data = await apiClient.get(
-    `/api/slugs/${paramsAwaited?.productSlug}`
-  );
-  const product = await data.json();
-
-  // sending API request for more than 1 product image if it exists
-  const imagesData = await apiClient.get(
-    `/api/images/${paramsAwaited?.id}`
-  );
-  const images = await imagesData.json();
-
-  if (!product || product.error) {
-    notFound();
-  }
-
-  return (
-    <div className="bg-white">
-      <div className="max-w-screen-2xl mx-auto">
-        <div className="flex justify-center gap-x-16 pt-10 max-lg:flex-col items-center gap-y-5 px-5">
-          <div>
-            <Image
-              src={product?.mainImage ? `/${product?.mainImage}` : "/product_placeholder.jpg"}
-              width={500}
-              height={500}
-              alt="main image"
-              className="w-auto h-auto"
-            />
-            <div className="flex justify-around mt-5 flex-wrap gap-y-1 max-[500px]:justify-center max-[500px]:gap-x-1">
-              {images?.map((imageItem: ImageItem, key: number) => (
-                <Image
-                  key={imageItem.imageID + key}
-                  src={`/${imageItem.image}`}
-                  width={100}
-                  height={100}
-                  alt="laptop image"
-                  className="w-auto h-auto"
-                />
-              ))}
-            </div>
-          </div>
-          <div className="flex flex-col gap-y-7 text-black max-[500px]:text-center">
-        
-            <h1 className="text-3xl">{sanitize(product?.title)}</h1>
-            <p className="text-xl font-semibold">${product?.price}</p>
-            <StockAvailabillity stock={94} inStock={product?.inStock} />
-            <SingleProductDynamicFields product={product} />
-            <div className="flex flex-col gap-y-2 max-[500px]:items-center">
-             
-              <p className="text-lg">
-                SKU: <span className="ml-1">abccd-18</span>
-              </p>
-              <div className="text-lg flex gap-x-2">
-                <span>Share:</span>
-                <div className="flex items-center gap-x-1 text-2xl">
-                  <FaSquareFacebook />
-                  <FaSquareXTwitter />
-                  <FaSquarePinterest />
-                </div>
-              </div>
-              <div className="flex gap-x-2">
-                <Image
-                  src="/visa.svg"
-                  width={50}
-                  height={50}
-                  alt="visa icon"
-                  className="w-auto h-auto"
-                />
-                <Image
-                  src="/mastercard.svg"
-                  width={50}
-                  height={50}
-                  alt="mastercard icon"
-                  className="h-auto w-auto"
-                />
-                <Image
-                  src="/ae.svg"
-                  width={50}
-                  height={50}
-                  alt="americal express icon"
-                  className="h-auto w-auto"
-                />
-                <Image
-                  src="/paypal.svg"
-                  width={50}
-                  height={50}
-                  alt="paypal icon"
-                  className="w-auto h-auto"
-                />
-                <Image
-                  src="/dinersclub.svg"
-                  width={50}
-                  height={50}
-                  alt="diners club icon"
-                  className="h-auto w-auto"
-                />
-                <Image
-                  src="/discover.svg"
-                  width={50}
-                  height={50}
-                  alt="discover icon"
-                  className="h-auto w-auto"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="py-16">
-          <ProductTabs product={product} />
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default SingleProductPage;

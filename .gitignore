@@ -54,4 +54,12 @@ logs/
 
 # OS
 Thumbs.db
-.DS_Store
+.DS_Storenode_modules/
+.next/
+out/
+build/
+dist/
+tmp/
+.env
+.env*.local
+*.log

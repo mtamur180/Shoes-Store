@@ -11,6 +11,7 @@
 import React from "react";
 import ProductItem from "./ProductItem";
 import apiClient from "@/lib/api";
+import { demoShoes } from "@/lib/demo-shoes";
 
 const Products = async ({ params, searchParams }: { params: { slug?: string[] }, searchParams: { [key: string]: string | string[] | undefined } }) => {
   // getting all data from URL slug and preparing everything for sending GET request
@@ -38,7 +39,7 @@ const Products = async ({ params, searchParams }: { params: { slug?: string[] },
     stockMode = "gt";
   }
 
-  let products = [];
+  let products: any[] = demoShoes;
 
   try {
     // sending API request with filtering, sorting and pagination for getting all products
@@ -55,14 +56,14 @@ const Products = async ({ params, searchParams }: { params: { slug?: string[] },
 
     if (!data.ok) {
       console.error('Failed to fetch products:', data.statusText);
-      products = [];
+      products = demoShoes;
     } else {
       const result = await data.json();
-      products = Array.isArray(result) ? result : [];
+      products = Array.isArray(result) && result.length ? result : demoShoes;
     }
   } catch (error) {
     console.error('Error fetching products:', error);
-    products = [];
+    products = demoShoes;
   }
 
   return (
