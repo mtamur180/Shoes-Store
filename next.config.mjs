@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+    // Optional separate build folder (e.g. to test a production build while `next dev` is running)
+    distDir: process.env.NEXT_DIST_DIR || ".next",
     images: {
         remotePatterns: [
           {

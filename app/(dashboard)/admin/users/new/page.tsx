@@ -4,6 +4,7 @@ import { isValidEmailAddressFormat } from "@/lib/utils";
 import React, { useState } from "react";
 import toast from "react-hot-toast";
 import { sanitizeFormData } from "@/lib/form-sanitize";
+import apiClient from "@/lib/api";
 
 const DashboardCreateNewUser = () => {
   const [userInput, setUserInput] = useState<{
@@ -41,8 +42,8 @@ const DashboardCreateNewUser = () => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(sanitizedUserInput),
         };
-        ap(`/api/users`, requestOptions)
-          .then((response) => {
+        apiClient.request(`/api/users`, requestOptions)
+          .then((response: Response) => {
             if(response.status === 201){
               return response.json();
 
@@ -51,14 +52,14 @@ const DashboardCreateNewUser = () => {
               throw Error("Error while creating user");
             }
           })
-          .then((data) => {
+          .then(() => {
             toast.success("User added successfully");
             setUserInput({
               email: "",
               password: "",
               role: "user",
             });
-          }).catch(error => {
+          }).catch(() => {
             toast.error("Error while creating user");
           });
       } else {
