@@ -18,7 +18,7 @@ const ColorInput = () => {
         Color: <span className="text-lg font-normal">silver</span>
       </p>
       <div className="flex gap-x-1">
-        <div className="bg-gray-400 w-10 h-10 rounded-full cursor-pointer flex justify-center items-center">
+        <div className="bg-warmgrey/40 w-10 h-10 rounded-full cursor-pointer flex justify-center items-center">
           <FaCheck className="text-black" />
         </div>
         <div className="bg-gray-500 w-10 h-10 rounded-full cursor-pointer"></div>

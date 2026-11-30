@@ -41,7 +41,7 @@ const getTypeIcon = (type: NotificationType) => {
     case NotificationType.SYSTEM_ALERT:
       return <FaExclamationTriangle className="text-red-500" />;
     default:
-      return <FaCircle className="text-gray-500" />;
+      return <FaCircle className="text-warmgrey" />;
   }
 };
 
@@ -56,13 +56,13 @@ const getTypeColor = (type: NotificationType) => {
     case NotificationType.SYSTEM_ALERT:
       return 'bg-red-100 text-red-800';
     default:
-      return 'bg-gray-100 text-gray-800';
+      return 'bg-ivory text-warmgrey';
   }
 };
 
 const getPriorityBadge = (priority: NotificationPriority) => {
   const priorityStyles = {
-    [NotificationPriority.LOW]: 'bg-gray-100 text-gray-600 border-gray-300',
+    [NotificationPriority.LOW]: 'bg-ivory text-warmgrey border-sand',
     [NotificationPriority.NORMAL]: 'bg-blue-100 text-blue-600 border-blue-300',
     [NotificationPriority.HIGH]: 'bg-orange-100 text-orange-600 border-orange-300',
     [NotificationPriority.URGENT]: 'bg-red-100 text-red-600 border-red-300'
@@ -94,7 +94,7 @@ const NotificationCard: React.FC<NotificationCardProps> = ({
   return (
     <div className={`
       border rounded-lg p-4 transition-all duration-200 hover:shadow-md
-      ${notification.isRead ? 'bg-white border-gray-200' : 'bg-blue-50 border-blue-200 shadow-sm'}
+      ${notification.isRead ? 'bg-white border-sand' : 'bg-blue-50 border-blue-200 shadow-sm'}
       ${isSelected ? 'ring-2 ring-blue-500 border-blue-500' : ''}
     `}>
       <div className="flex items-start space-x-3">
@@ -104,7 +104,7 @@ const NotificationCard: React.FC<NotificationCardProps> = ({
             type="checkbox"
             checked={isSelected}
             onChange={() => onToggleSelect(notification.id)}
-            className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
+            className="w-4 h-4 text-blue-600 bg-ivory border-sand rounded focus:ring-blue-500 focus:ring-2"
             aria-label={`Select notification: ${notification.title}`}
           />
         </div>
@@ -118,7 +118,7 @@ const NotificationCard: React.FC<NotificationCardProps> = ({
                 {getTypeIcon(notification.type)}
               </div>
               <h3 className={`text-sm font-medium truncate ${
-                notification.isRead ? 'text-gray-900' : 'text-gray-900 font-semibold'
+                notification.isRead ? 'text-charcoal' : 'text-charcoal font-medium'
               }`}>
                 {notification.title}
               </h3>
@@ -134,7 +134,7 @@ const NotificationCard: React.FC<NotificationCardProps> = ({
           </div>
 
           {/* Message */}
-          <p className="text-sm text-gray-600 mb-3 line-clamp-2">
+          <p className="text-sm text-warmgrey mb-3 line-clamp-2">
             {notification.message}
           </p>
 
@@ -147,7 +147,7 @@ const NotificationCard: React.FC<NotificationCardProps> = ({
               </span>
               
               {/* Timestamp */}
-              <span className="text-xs text-gray-500" title={new Date(notification.createdAt).toLocaleString()}>
+              <span className="text-xs text-warmgrey" title={new Date(notification.createdAt).toLocaleString()}>
                 {timeAgo}
               </span>
             </div>

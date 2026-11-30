@@ -1,55 +1,41 @@
-import DOMPurify from 'dompurify';
-
 /**
- * Enhanced function to sanitize text and prevent XSS
- * @param text - The text to sanitize
- * @returns Sanitized text
+ * Text sanitizing helpers that behave the same on the server and in the browser
+ * (no DOM library needed, so they're safe in server components and avoid hydration mismatches).
  */
-export function sanitize(text: string | null | undefined): string {
-  if (!text) return '';
-  
-  // For client-side, use DOMPurify with strict settings
-  if (typeof window !== 'undefined') {
-    return DOMPurify.sanitize(text, { 
-      ALLOWED_TAGS: [],
-      ALLOWED_ATTR: [],
-      KEEP_CONTENT: true,
-      FORBID_TAGS: ['script', 'img', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'link', 'meta', 'style'],
-      FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur', 'onchange', 'onsubmit', 'onreset', 'onselect', 'onkeydown', 'onkeyup', 'onkeypress']
-    });
-  }
-  
-  // For server-side, use comprehensive escaping
+
+const ALLOWED_HTML_TAGS = ['p', 'br', 'strong', 'em', 'u', 'b', 'i'];
+
+function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#x27;')
-    .replace(/\//g, '&#x2F;')
-    .replace(/`/g, '&#x60;')
-    .replace(/=/g, '&#x3D;');
+    .replace(/'/g, '&#x27;');
 }
 
 /**
- * Sanitize HTML content that needs to preserve some formatting
- * @param text - The HTML text to sanitize
- * @returns Sanitized HTML
+ * Removes any HTML tags and returns plain text.
+ * Use for values rendered as React text (`{sanitize(x)}`) or attributes — React escapes those itself,
+ * so the result must NOT be entity-encoded (that would show "&#x27;" instead of "'").
+ */
+export function sanitize(text: string | null | undefined): string {
+  if (!text) return '';
+  return String(text)
+    .replace(/<(script|style|iframe|object|embed)[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<[^>]*>?/g, '')
+    .trim();
+}
+
+/**
+ * Returns HTML that is safe for `dangerouslySetInnerHTML`: everything is escaped, then only a small set
+ * of simple formatting tags (without any attributes) is turned back into real tags.
  */
 export function sanitizeHtml(text: string | null | undefined): string {
   if (!text) return '';
-  
-  // For client-side, use DOMPurify with limited allowed tags
-  if (typeof window !== 'undefined') {
-    return DOMPurify.sanitize(text, {
-      ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'b', 'i'],
-      ALLOWED_ATTR: [],
-      KEEP_CONTENT: true,
-      FORBID_TAGS: ['script', 'img', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'link', 'meta', 'style'],
-      FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur', 'onchange', 'onsubmit', 'onreset', 'onselect', 'onkeydown', 'onkeyup', 'onkeypress']
-    });
-  }
-  
-  // For server-side, strip all HTML tags
-  return text.replace(/<[^>]*>/g, '');
+  const withoutDangerousBlocks = String(text).replace(/<(script|style|iframe|object|embed)[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+  const tagPattern = new RegExp(`&lt;(\\/?)(${ALLOWED_HTML_TAGS.join('|')})(?:\\s[^&]*?)?\\s*(\\/?)&gt;`, 'gi');
+  return escapeHtml(withoutDangerousBlocks).replace(tagPattern, (_match, closing: string, tag: string) =>
+    tag.toLowerCase() === 'br' ? '<br>' : `<${closing}${tag.toLowerCase()}>`,
+  );
 }

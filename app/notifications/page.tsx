@@ -135,31 +135,31 @@ const NotificationsPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-ivory">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center space-x-3 mb-2">
             <FaBell className="text-2xl text-blue-600" />
-            <h1 className="text-3xl font-bold text-gray-900">Notification Center</h1>
+            <h1 className="text-3xl font-medium text-charcoal">Notification Center</h1>
           </div>
-          <p className="text-gray-600">
+          <p className="text-warmgrey">
             Manage and view all your notifications in one place
           </p>
         </div>
 
         {/* Filters and Search */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+        <div className="bg-white rounded-lg shadow-sm border border-sand p-6 mb-6">
           {/* Search Bar */}
           <form onSubmit={handleSearch} className="mb-4">
             <div className="relative">
-              <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+              <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-warmgrey/70" />
               <input
                 type="text"
                 placeholder="Search notifications..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                className="w-full pl-10 pr-4 py-2 border border-sand rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
               />
               <button
                 type="submit"
@@ -173,15 +173,15 @@ const NotificationsPage = () => {
           {/* Filters */}
           <div className="flex flex-wrap gap-4 items-center">
             <div className="flex items-center space-x-2">
-              <FaFilter className="text-gray-400" />
-              <span className="text-sm font-medium text-gray-700">Filters:</span>
+              <FaFilter className="text-warmgrey/70" />
+              <span className="text-sm font-medium text-warmgrey">Filters:</span>
             </div>
 
             {/* Type Filter */}
             <select
               value={selectedType}
               onChange={(e) => handleTypeFilter(e.target.value)}
-              className="px-3 py-1 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="px-3 py-1 border border-sand rounded-md text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
             >
               <option value="all">All Types</option>
               <option value={NotificationType.ORDER_UPDATE}>Order Updates</option>
@@ -194,7 +194,7 @@ const NotificationsPage = () => {
             <select
               value={selectedStatus}
               onChange={(e) => handleStatusFilter(e.target.value)}
-              className="px-3 py-1 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="px-3 py-1 border border-sand rounded-md text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
             >
               <option value="all">All Status</option>
               <option value="unread">Unread</option>
@@ -217,7 +217,7 @@ const NotificationsPage = () => {
                   sortOrder: 'desc'
                 });
               }}
-              className="px-3 py-1 text-sm text-gray-600 hover:text-gray-800 underline"
+              className="px-3 py-1 text-sm text-warmgrey hover:text-warmgrey underline"
             >
               Clear Filters
             </button>
@@ -254,12 +254,12 @@ const NotificationsPage = () => {
         {/* Select All Checkbox */}
         {notifications.length > 0 && (
           <div className="mb-4">
-            <label className="flex items-center space-x-2 text-sm text-gray-600">
+            <label className="flex items-center space-x-2 text-sm text-warmgrey">
               <input
                 type="checkbox"
                 checked={selectedIds.length === notifications.length && notifications.length > 0}
                 onChange={handleSelectAll}
-                className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
+                className="w-4 h-4 text-blue-600 bg-ivory border-sand rounded focus:ring-blue-500 focus:ring-2"
               />
               <span>Select all notifications</span>
             </label>
@@ -270,8 +270,8 @@ const NotificationsPage = () => {
         <div className="space-y-4">
           {loading && notifications.length === 0 ? (
             <div className="text-center py-12">
-              <FaSpinner className="animate-spin text-3xl text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-500">Loading notifications...</p>
+              <FaSpinner className="animate-spin text-3xl text-warmgrey/70 mx-auto mb-4" />
+              <p className="text-warmgrey">Loading notifications...</p>
             </div>
           ) : error ? (
             <div className="text-center py-12">
@@ -281,7 +281,7 @@ const NotificationsPage = () => {
                 </svg>
               </div>
               <p className="text-red-600 font-medium mb-2">Error loading notifications</p>
-              <p className="text-gray-500 mb-4">{error}</p>
+              <p className="text-warmgrey mb-4">{error}</p>
               <button
                 onClick={() => fetchNotifications()}
                 className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
@@ -291,9 +291,9 @@ const NotificationsPage = () => {
             </div>
           ) : notifications.length === 0 ? (
             <div className="text-center py-12">
-              <FaBell className="w-16 h-16 mx-auto text-gray-300 mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No notifications found</h3>
-              <p className="text-gray-500">
+              <FaBell className="w-16 h-16 mx-auto text-warmgrey/40 mb-4" />
+              <h3 className="text-lg font-medium text-charcoal mb-2">No notifications found</h3>
+              <p className="text-warmgrey">
                 {Object.keys(filters).some(key => filters[key as keyof typeof filters] !== undefined && key !== 'page' && key !== 'limit' && key !== 'sortBy' && key !== 'sortOrder')
                   ? "Try adjusting your filters to see more notifications."
                   : "You don't have any notifications yet."}
@@ -341,7 +341,7 @@ const NotificationsPage = () => {
 
         {/* Stats */}
         {total > 0 && (
-          <div className="mt-8 text-center text-sm text-gray-500">
+          <div className="mt-8 text-center text-sm text-warmgrey">
             Showing {notifications.length} of {total} notification{total !== 1 ? 's' : ''}
             {page < totalPages && ` (Page ${page} of ${totalPages})`}
           </div>

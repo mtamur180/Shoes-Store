@@ -2,11 +2,18 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
 export type ProductInCart = {
+  /** Cart line id (product + variant + size when chosen) */
   id: string;
   title: string;
   price: number;
   image: string;
   amount: number;
+  /** The product's real id — differs from `id` when a size/colour is part of the line */
+  productId?: string;
+  slug?: string;
+  size?: string;
+  color?: string;
+  compareAtPrice?: number;
 };
 
 export type State = {

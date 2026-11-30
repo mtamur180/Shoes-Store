@@ -19,7 +19,7 @@ export const demoShoes = catalog.map(([slug, title, price, image, inStock, categ
   title,
   price,
   mainImage: `editorial/${image}`,
-  manufacturer: "STRIDE",
+  manufacturer: "LUMZAE",
   description,
   inStock,
   rating: 5,

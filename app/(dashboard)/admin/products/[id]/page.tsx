@@ -10,6 +10,7 @@ import {
 } from "../../../../../utils/categoryFormating";
 import { nanoid } from "nanoid";
 import apiClient from "@/lib/api";
+import StoryStyleFields from "@/components/admin/StoryStyleFields";
 
 interface DashboardProductDetailsProps {
   params: Promise<{ id: string }>;
@@ -323,6 +324,13 @@ const DashboardProductDetails = ({ params }: DashboardProductDetailsProps) => {
           </label>
         </div>
         {/* Product description div - end */}
+        {product && (
+          <StoryStyleFields
+            storyStyle={product.storyStyle === "material" ? "material" : "gallery"}
+            materialStory={product.materialStory}
+            onChange={(value) => setProduct({ ...product, ...value })}
+          />
+        )}
         {/* Action buttons div - start */}
         <div className="flex gap-x-2 max-sm:flex-col">
           <button

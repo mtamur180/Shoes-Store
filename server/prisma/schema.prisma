@@ -23,6 +23,10 @@ model Product {
   description    String
   manufacturer   String
   inStock        Int                      @default(1)
+  // "Behind the Boot" design on the product page: "gallery" (image cards) or "material" (one image + text slides)
+  storyStyle     String                   @default("gallery")
+  // Content for the "material" design: { eyebrow, title, image, slides: [{ heading, body }] }
+  materialStory  Json?
   categoryId     String
   category       Category                 @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   customerOrders customer_order_product[]

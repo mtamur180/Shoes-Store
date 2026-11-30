@@ -26,8 +26,8 @@ const Incentives = () => {
               </div>
             </div>
             <div className="mt-3 sm:ml-3 sm:mt-0 lg:ml-0 lg:mt-3">
-              <h3 className="text-sm font-medium text-gray-900">{incentive.name}</h3>
-              <p className="mt-2 text-sm text-gray-500">{incentive.description}</p>
+              <h3 className="text-sm font-medium text-charcoal">{incentive.name}</h3>
+              <p className="mt-2 text-sm text-warmgrey">{incentive.description}</p>
             </div>
           </div>
         ))}

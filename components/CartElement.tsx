@@ -1,31 +1,23 @@
-// *********************
-// Role of the component: Cart icon and quantity that will be located in the header
-// Name of the component: CartElement.tsx
-// Developer: Aleksandar Kuzmanovic
-// Version: 1.0
-// Component call: <CartElement />
-// Input parameters: no input parameters
-// Output: Cart icon and quantity
-// *********************
-
 "use client";
-import Link from 'next/link'
-import React from 'react'
-import { FaCartShopping } from 'react-icons/fa6'
+import { useEffect, useState } from "react";
 import { useProductStore } from "@/app/_zustand/store";
+import { useCartDrawer } from "@/app/_zustand/cartDrawerStore";
 
+/** Header cart icon: opens the slide-out cart and shows the item count. */
 const CartElement = () => {
-    const { allQuantity } = useProductStore();
-  return (
-    <div className="relative">
-            <Link href="/cart">
-              <FaCartShopping className="text-xl text-[#19130f]" />
-              <span className="absolute -right-3 -top-3 flex h-4 w-4 items-center justify-center rounded-full bg-[#9c6232] text-[9px] text-white">
-                { allQuantity }
-              </span>
-            </Link>
-          </div>
-  )
-}
+  const { allQuantity } = useProductStore();
+  const { openCart } = useCartDrawer();
+  // The cart is restored from browser storage, so render the count only in the browser
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const count = mounted ? allQuantity : 0;
 
-export default CartElement
+  return <button type="button" onClick={openCart} aria-label={`Open cart, ${count} ${count === 1 ? "item" : "items"}`} className="relative flex h-11 w-11 items-center justify-center text-espresso hover:text-ink">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+      <path d="M5 9h14l-1.2 11H6.2L5 9z" strokeLinejoin="round" /><path d="M9 9V7a3 3 0 016 0v2" />
+    </svg>
+    {count > 0 && <span className="absolute right-0.5 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-cognac px-1 text-[9px] font-medium text-white">{count}</span>}
+  </button>;
+};
+
+export default CartElement;

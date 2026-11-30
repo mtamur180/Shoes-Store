@@ -259,6 +259,50 @@ const getAllProductsOld = asyncHandler(async (request, response) => {
   response.status(200).json(products);
 });
 
+// "Behind the Boot" section design on the product page
+const STORY_STYLES = ["gallery", "material"];
+const MAX_STORY_SLIDES = 8;
+
+function cleanText(value, maxLength) {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+// Returns { storyStyle, materialStory } with only the fields that were sent, validated and trimmed.
+function parseStoryFields(body) {
+  const data = {};
+  if (body.storyStyle !== undefined) {
+    if (!STORY_STYLES.includes(body.storyStyle)) {
+      throw new AppError(`storyStyle must be one of: ${STORY_STYLES.join(", ")}`, 400);
+    }
+    data.storyStyle = body.storyStyle;
+  }
+  if (body.materialStory !== undefined) {
+    const story = body.materialStory;
+    if (story === null) {
+      data.materialStory = null;
+    } else if (typeof story !== "object" || Array.isArray(story)) {
+      throw new AppError("materialStory must be an object", 400);
+    } else {
+      const slides = (Array.isArray(story.slides) ? story.slides : [])
+        .map((slide) => ({
+          heading: cleanText(slide && slide.heading, 120),
+          body: cleanText(slide && slide.body, 1200),
+        }))
+        .filter((slide) => slide.body);
+      if (slides.length > MAX_STORY_SLIDES) {
+        throw new AppError(`materialStory can have at most ${MAX_STORY_SLIDES} slides`, 400);
+      }
+      data.materialStory = {
+        eyebrow: cleanText(story.eyebrow, 80),
+        title: cleanText(story.title, 120),
+        image: cleanText(story.image, 500),
+        slides,
+      };
+    }
+  }
+  return data;
+}
+
 const createProduct = asyncHandler(async (request, response) => {
   const {
     merchantId,
@@ -305,6 +349,7 @@ const createProduct = asyncHandler(async (request, response) => {
       manufacturer,
       categoryId,
       inStock,
+      ...parseStoryFields(request.body),
     },
   });
   return response.status(201).json(product);
@@ -358,6 +403,7 @@ const updateProduct = asyncHandler(async (request, response) => {
       manufacturer: manufacturer,
       categoryId: categoryId,
       inStock: inStock,
+      ...parseStoryFields(request.body),
     },
   });
 
@@ -425,9 +471,10 @@ const getProductById = asyncHandler(async (request, response) => {
     throw new AppError("Product ID is required", 400);
   }
 
-  const product = await prisma.product.findUnique({
+  // Accepts either the product id (admin) or its slug (storefront product page)
+  const product = await prisma.product.findFirst({
     where: {
-      id: id,
+      OR: [{ id: id }, { slug: id }],
     },
     include: {
       category: true,

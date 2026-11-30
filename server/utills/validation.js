@@ -226,14 +226,21 @@ const orderValidation = {
 
   // Validate address fields - UPDATED for apartment (1 character minimum)
   validateAddress: (address, fieldName = 'address') => {
+    // Company and apartment are optional for shoppers
+    const optionalFields = ['company', 'apartment'];
+    if (optionalFields.includes(fieldName) && (address === undefined || address === null || (typeof address === 'string' && !address.trim()))) {
+      return '';
+    }
+
     if (!address || typeof address !== 'string') {
       throw new ValidationError(`${fieldName} is required`, fieldName);
     }
 
     const trimmedAddress = address.trim();
-    
-    // Special case for apartment - only 1 character minimum
-    const minLength = fieldName === 'apartment' ? 1 : 5;
+
+    // Street address needs a few characters; city/country names can be short (e.g. "Rome", "USA")
+    const minLengths = { address: 5, city: 2, country: 2 };
+    const minLength = minLengths[fieldName] ?? 1;
     
     if (trimmedAddress.length < minLength) {
       throw new ValidationError(`${fieldName} must be at least ${minLength} characters`, fieldName);

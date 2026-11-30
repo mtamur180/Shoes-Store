@@ -14,7 +14,7 @@ const Newsletter = () => {
   return (
     <div className="bg-white py-5 sm:py-24 lg:py-20">
     <div className="mx-auto grid justify-items-center max-w-screen-2xl grid-cols-1 gap-10 px-6 lg:grid-cols-12 lg:gap-8 lg:px-8">
-      <div className="max-w-xl text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl lg:col-span-7">
+      <div className="max-w-xl text-3xl font-medium tracking-tight text-charcoal sm:text-4xl lg:col-span-7">
         <h2 className="inline sm:block lg:inline xl:block max-sm:text-xl">Want product news and updates?</h2>{' '}
         <p className="inline sm:block lg:inline xl:block max-sm:text-xl">Sign up for our newsletter.</p>
       </div>
@@ -29,19 +29,19 @@ const Newsletter = () => {
             type="email"
             autoComplete="email"
             required
-            className="min-w-0 flex-auto rounded-md border-0 px-3.5 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
+            className="min-w-0 flex-auto rounded-md border-0 px-3.5 py-2 text-charcoal shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-warmgrey/70 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
             placeholder="Enter your email"
           />
           <button
             type="submit"
-            className="flex-none rounded-md bg-custom-yellow px-3.5 py-2.5 text-sm font-semibold text-black shadow-sm hover:bg-black hover:text-custom-yellow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="flex-none rounded-md bg-custom-yellow px-3.5 py-2.5 text-sm font-medium text-black shadow-sm hover:bg-ink hover:text-custom-yellow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             Subscribe
           </button>
         </div>
-        <p className="mt-4 text-sm leading-6 text-gray-900">
+        <p className="mt-4 text-sm leading-6 text-charcoal">
           We care about your data. Read our{' '}
-          <a href="#" className="font-semibold hover:text-custom-yellow text-black">
+          <a href="#" className="font-medium hover:text-custom-yellow text-black">
             privacy&nbsp;policy
           </a>
           .

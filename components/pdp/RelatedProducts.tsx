@@ -1,30 +1,45 @@
-"use client";
-import Image from "next/image";
-import { FaCartPlus } from "react-icons/fa6";
-import { useProductStore } from "@/app/_zustand/store";
+import { demoShoes } from "@/lib/demo-shoes";
+import { demoPdpProduct } from "@/lib/pdp";
 import type { PdpProduct } from "./types";
+import RelatedProductsCarousel from "./RelatedProductsCarousel";
+import { toProductCardData } from "@/lib/product-card";
 
-const items = ["Juniper", "Rio", "Marlow", "Sage"];
+const MAX_ITEMS = 8;
 
-export default function RelatedProducts({ product }: { product: PdpProduct }) {
-  const { addToCart, calculateTotals } = useProductStore();
-  return <section className="bg-white px-5 py-20 sm:px-8">
-    <h2 className="font-editorial text-4xl">You may also like</h2>
-    <div className="mt-9 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
-      {items.map((title, index) => {
-        const price = 220 + index * 15;
-        return <article key={title}>
-          <div className="relative aspect-[4/5] bg-[#f7f6f3]">
-            <span className="absolute right-3 top-3 z-10 rounded-full bg-white px-3 py-1 text-[9px] uppercase tracking-[.12em]">{index === 1 ? "Pre-order" : "Best seller"}</span>
-            <Image src={index % 2 ? "/editorial/western-hero.png" : "/editorial/holiday-products.png"} alt={title} fill className="object-cover" />
-          </div>
-          <div className="pt-4">
-            <div className="flex justify-between gap-3"><h3 className="font-editorial text-2xl">{title}</h3><span>${price}</span></div>
-            <p className="mt-2 text-[10px] uppercase tracking-[.12em] text-stone-600">{product.material}</p>
-            <div className="mt-4 flex items-center justify-between"><div className="flex gap-2"><span className="h-4 w-4 rounded-full bg-[#301711]" /><span className="h-4 w-4 rounded-full bg-[#dfd2be]" /></div><button aria-label={`Quick add ${title}`} onClick={() => { addToCart({ id: `related-${index}`, title, price, image: "/editorial/holiday-products.png", amount: 1 }); calculateTotals(); }}><FaCartPlus /></button></div>
-          </div>
-        </article>;
-      })}
-    </div>
-  </section>;
+function categoryName(category: unknown): string {
+  if (typeof category === "string") return category;
+  if (category && typeof category === "object" && "name" in category) return String((category as { name: unknown }).name ?? "");
+  return "";
+}
+
+
+async function fetchCategoryProducts(category: string): Promise<any[] | null> {
+  const base = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (!base || !category) return null;
+  try {
+    const response = await fetch(`${base}/api/products?filters[category][$equals]=${encodeURIComponent(category)}&page=1`, { cache: "no-store" });
+    if (!response.ok) return null;
+    const result = await response.json();
+    return Array.isArray(result) && result.length ? result : null;
+  } catch {
+    return null;
+  }
+}
+
+export default async function RelatedProducts({ product }: { product: PdpProduct }) {
+  // The demo PDP reuses Sophia's data for every slug, so in that case take the category from the demo catalog entry for this slug.
+  const isDemo = product.id === demoPdpProduct.id;
+  const demoMatch = demoShoes.find((shoe) => shoe.slug === product.slug);
+  const category = (isDemo && demoMatch ? demoMatch.category.name : categoryName(product.category)) || demoMatch?.category.name || "";
+
+  const fromApi = await fetchCategoryProducts(category);
+  const source = fromApi ?? demoShoes.filter((shoe) => shoe.category.name === category);
+
+  const items = source
+    .filter((item) => item.slug !== product.slug && item.id !== product.id)
+    .slice(0, MAX_ITEMS)
+    .map(toProductCardData);
+
+  if (!items.length) return null;
+  return <RelatedProductsCarousel items={items} />;
 }

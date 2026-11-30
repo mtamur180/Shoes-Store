@@ -10,6 +10,8 @@ interface Product {
   categoryId: string;
   category: {name: string}?;
   inStock: number;
+  storyStyle?: "gallery" | "material";
+  materialStory?: { eyebrow?: string; title?: string; image?: string; slides: { heading?: string; body: string }[] } | null;
 }
 
 interface Merchant {

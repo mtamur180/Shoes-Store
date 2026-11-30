@@ -1,5 +1,31 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export default function Footer() {
-  return <footer className="bg-[#17120f] px-5 py-16 text-[#e9dfd0] sm:px-8"><div className="mx-auto grid max-w-[1600px] gap-14 lg:grid-cols-[1.2fr_.8fr]"><div><p className="font-editorial text-6xl tracking-[-.09em] text-[#fffaf0]">STRIDE</p><p className="mt-5 max-w-sm text-sm leading-6 text-stone-400">Boots and shoes with a point of view. Built for wherever you are headed next.</p></div><div className="grid grid-cols-2 gap-8 text-xs uppercase tracking-[.14em]"><div className="grid content-start gap-4"><p className="font-bold text-white">Shop</p><Link href="/shop">New arrivals</Link><Link href="/shop">Boots</Link><Link href="/shop">Accessories</Link></div><div className="grid content-start gap-4"><p className="font-bold text-white">Customer care</p><Link href="/shop">Shipping &amp; returns</Link><Link href="/shop">Size guide</Link><Link href="/shop">Contact</Link></div></div></div><div className="mx-auto mt-16 flex max-w-[1600px] justify-between border-t border-stone-700 pt-5 text-[10px] uppercase tracking-[.12em] text-stone-500"><span>© 2026 STRIDE</span><span>Made for the long way</span></div></footer>;
+  return <footer className="border-t border-sand bg-ivory px-5 py-16 text-warmgrey sm:px-8">
+    <div className="mx-auto grid max-w-[1600px] gap-14 lg:grid-cols-[1.2fr_.8fr]">
+      <div>
+        <Image src="/brand/lumzae-stacked-espresso.png" alt="LUMZAE" width={1394} height={1520} sizes="110px" className="h-28 w-auto" />
+        <p className="mt-6 max-w-sm text-[15px] leading-[1.7]">Premium boots and leather goods in exceptional quality, at a fair price. Built for wherever you&apos;re headed next.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-8 text-[15px] sm:text-[11px] sm:uppercase sm:tracking-[.14em]">
+        <div className="grid content-start gap-3 sm:gap-4">
+          <p className="text-[11px] font-medium uppercase tracking-[.14em] text-espresso">Shop</p>
+          <Link href="/shop" className="py-1 hover:text-espresso sm:py-0">New arrivals</Link>
+          <Link href="/shop" className="py-1 hover:text-espresso sm:py-0">Boots</Link>
+          <Link href="/shop" className="py-1 hover:text-espresso sm:py-0">Accessories</Link>
+        </div>
+        <div className="grid content-start gap-3 sm:gap-4">
+          <p className="text-[11px] font-medium uppercase tracking-[.14em] text-espresso">Customer care</p>
+          <Link href="/shop" className="py-1 hover:text-espresso sm:py-0">Shipping &amp; returns</Link>
+          <Link href="/shop" className="py-1 hover:text-espresso sm:py-0">Size guide</Link>
+          <Link href="/shop" className="py-1 hover:text-espresso sm:py-0">Contact</Link>
+        </div>
+      </div>
+    </div>
+    <div className="mx-auto mt-16 flex max-w-[1600px] flex-col gap-2 sm:flex-row sm:justify-between border-t border-sand pt-5 text-[11px] uppercase tracking-[.14em] text-warmgrey/80">
+      <span>© {new Date().getFullYear()} LUMZAE</span>
+      <span>Quality, honestly priced</span>
+    </div>
+  </footer>;
 }

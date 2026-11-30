@@ -1,5 +1,5 @@
 "use client";
-import { SectionTitle } from "@/components";
+import Link from "next/link";
 import { useProductStore } from "../_zustand/store";
 import Image from "next/image";
 import { useEffect, useState } from "react";
@@ -28,87 +28,72 @@ const CheckoutPage = () => {
   const { products, total, clearCart } = useProductStore();
   const router = useRouter();
 
-  // Add validation functions that match server requirements
-  const validateForm = () => {
-    const errors: string[] = [];
-    
-    // Name validation
-    if (!checkoutForm.name.trim() || checkoutForm.name.trim().length < 2) {
-      errors.push("Name must be at least 2 characters");
-    }
-    
-    // Lastname validation
-    if (!checkoutForm.lastname.trim() || checkoutForm.lastname.trim().length < 2) {
-      errors.push("Lastname must be at least 2 characters");
-    }
-    
-    // Email validation
+  // Per-field validation (rules match the server). Errors show under each field, not as pop-ups.
+  type FieldErrors = Partial<Record<keyof typeof checkoutForm, string>>;
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+
+  const validateForm = (form: typeof checkoutForm): FieldErrors => {
+    const errors: FieldErrors = {};
     const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
-    if (!checkoutForm.email.trim() || !emailRegex.test(checkoutForm.email.trim())) {
-      errors.push("Please enter a valid email address");
-    }
-    
-    // Phone validation (must be at least 10 digits)
-    const phoneDigits = checkoutForm.phone.replace(/[^0-9]/g, '');
-    if (!checkoutForm.phone.trim() || phoneDigits.length < 10) {
-      errors.push("Phone number must be at least 10 digits");
-    }
-    
-    // Company validation
-    if (!checkoutForm.company.trim() || checkoutForm.company.trim().length < 5) {
-      errors.push("Company must be at least 5 characters");
-    }
-    
-    // Address validation
-    if (!checkoutForm.adress.trim() || checkoutForm.adress.trim().length < 5) {
-      errors.push("Address must be at least 5 characters");
-    }
-    
-    // Apartment validation (updated to 1 character minimum)
-    if (!checkoutForm.apartment.trim() || checkoutForm.apartment.trim().length < 1) {
-      errors.push("Apartment is required");
-    }
-    
-    // City validation
-    if (!checkoutForm.city.trim() || checkoutForm.city.trim().length < 5) {
-      errors.push("City must be at least 5 characters");
-    }
-    
-    // Country validation
-    if (!checkoutForm.country.trim() || checkoutForm.country.trim().length < 5) {
-      errors.push("Country must be at least 5 characters");
-    }
-    
-    // Postal code validation
-    if (!checkoutForm.postalCode.trim() || checkoutForm.postalCode.trim().length < 3) {
-      errors.push("Postal code must be at least 3 characters");
-    }
-    
+    const email = form.email.trim();
+    if (!email) errors.email = "Enter an email";
+    else if (!emailRegex.test(email)) errors.email = "Enter a valid email";
+
+    const phoneDigits = form.phone.replace(/[^0-9]/g, "");
+    if (!form.phone.trim()) errors.phone = "Enter a phone number";
+    else if (phoneDigits.length < 10) errors.phone = "Enter a valid phone number (at least 10 digits)";
+
+    if (form.country.trim().length < 2) errors.country = "Enter a country / region";
+
+    if (!form.name.trim()) errors.name = "Enter a first name";
+    else if (form.name.trim().length < 2) errors.name = "First name must be at least 2 characters";
+
+    if (!form.lastname.trim()) errors.lastname = "Enter a last name";
+    else if (form.lastname.trim().length < 2) errors.lastname = "Last name must be at least 2 characters";
+
+    if (!form.adress.trim()) errors.adress = "Enter an address";
+    else if (form.adress.trim().length < 5) errors.adress = "Enter your full street address";
+
+    if (form.city.trim().length < 2) errors.city = "Enter a city";
+
+    if (!form.postalCode.trim()) errors.postalCode = "Enter a ZIP / postal code";
+    else if (form.postalCode.trim().length < 3) errors.postalCode = "Enter a valid ZIP / postal code";
     return errors;
   };
 
-  const makePurchase = async () => {
-    // Client-side validation first
-    const validationErrors = validateForm();
-    if (validationErrors.length > 0) {
-      validationErrors.forEach(error => {
-        toast.error(error);
-      });
-      return;
+  // Field order on the page, used to jump to the first field that needs attention
+  const FIELD_ORDER: (keyof typeof checkoutForm)[] = ["email", "phone", "country", "name", "lastname", "company", "adress", "apartment", "city", "postalCode"];
+  const focusFirstError = (errors: FieldErrors) => {
+    const first = FIELD_ORDER.find((key) => errors[key]);
+    if (!first) return;
+    const input = document.querySelector<HTMLInputElement>(`input[name="${first}"]`);
+    input?.scrollIntoView({ behavior: "smooth", block: "center" });
+    input?.focus({ preventScroll: true });
+  };
+
+  // Server validation errors -> the matching field (the server calls the street field "address")
+  const applyServerFieldErrors = (details: { field?: string; message?: string }[]) => {
+    const errors: FieldErrors = {};
+    const unmatched: string[] = [];
+    for (const detail of details) {
+      const key = (detail.field === "address" ? "adress" : detail.field) as keyof typeof checkoutForm;
+      if (key && key in checkoutForm) errors[key] = detail.message || "Please check this field";
+      else if (detail.message) unmatched.push(detail.message);
     }
+    setFieldErrors(errors);
+    setSubmitAttempted(true);
+    focusFirstError(errors);
+    if (unmatched.length) toast.error(unmatched.join(". "));
+  };
 
-    // Basic client-side checks for required fields (UX only)
-    const requiredFields = [
-      'name', 'lastname', 'phone', 'email', 'company', 
-      'adress', 'apartment', 'city', 'country', 'postalCode'
-    ];
-    
-    const missingFields = requiredFields.filter(field => 
-      !checkoutForm[field as keyof typeof checkoutForm]?.trim()
-    );
-
-    if (missingFields.length > 0) {
-      toast.error("Please fill in all required fields");
+  const makePurchase = async () => {
+    // Client-side validation first — errors appear under the fields
+    const errors = validateForm(checkoutForm);
+    setFieldErrors(errors);
+    setSubmitAttempted(true);
+    if (Object.keys(errors).length > 0) {
+      focusFirstError(errors);
       return;
     }
 
@@ -191,9 +176,7 @@ const CheckoutPage = () => {
             return; // Don't throw, just return to stop execution
           } else if (errorData.details && Array.isArray(errorData.details)) {
             // Validation errors
-            errorData.details.forEach((detail: any) => {
-              toast.error(`${detail.field}: ${detail.message}`);
-            });
+            applyServerFieldErrors(errorData.details);
           } else if (typeof errorData.details === 'string') {
             // Single error message in details
             toast.error(errorData.details);
@@ -227,11 +210,11 @@ const CheckoutPage = () => {
       for (let i = 0; i < products.length; i++) {
         console.log(`🛍️ Adding product ${i + 1}/${products.length}:`, {
           orderId,
-          productId: products[i].id,
+          productId: (products[i].productId ?? products[i].id),
           quantity: products[i].amount
         });
         
-        await addOrderProduct(orderId, products[i].id, products[i].amount);
+        await addOrderProduct(orderId, (products[i].productId ?? products[i].id), products[i].amount);
         console.log(`✅ Product ${i + 1} added successfully`);
       }
 
@@ -276,9 +259,7 @@ const CheckoutPage = () => {
           console.log("Error data:", errorData);
           if (errorData.details && Array.isArray(errorData.details)) {
             // Show specific validation errors
-            errorData.details.forEach((detail: any) => {
-              toast.error(`${detail.field}: ${detail.message}`);
-            });
+            applyServerFieldErrors(errorData.details);
           } else {
             toast.error(errorData.error || "Validation failed");
           }
@@ -332,432 +313,157 @@ const CheckoutPage = () => {
     }
   };
 
+  // Redirect to the cart when it's empty — but only after the saved cart has loaded,
+  // otherwise a page refresh sees the initial empty state and always redirects.
   useEffect(() => {
-    if (products.length === 0) {
-      toast.error("You don't have items in your cart");
-      router.push("/cart");
+    const redirectIfEmpty = () => {
+      if (useProductStore.getState().products.length === 0) {
+        toast.error("You don't have items in your cart");
+        router.push("/cart");
+      }
+    };
+    if (useProductStore.persist.hasHydrated()) {
+      redirectIfEmpty();
+      return;
     }
-  }, []);
+    return useProductStore.persist.onFinishHydration(redirectIfEmpty);
+  }, [router]);
+
+  type FormKey = keyof typeof checkoutForm;
+  const updateField = (key: FormKey, value: string) => {
+    const next = { ...checkoutForm, [key]: value };
+    setCheckoutForm(next);
+    // After the first submit, re-check while typing so errors clear as soon as they're fixed
+    if (submitAttempted) setFieldErrors(validateForm(next));
+  };
+
+  const field = (key: FormKey, label: string, options: { type?: string; autoComplete?: string; optional?: boolean; className?: string } = {}) => {
+    const error = fieldErrors[key];
+    return (
+      <div className={options.className ?? ""}>
+        <label className="block">
+          <span className="mb-1.5 block text-[13px] text-warmgrey">{label}{options.optional && <span className="text-warmgrey"> (optional)</span>}</span>
+          <input
+            type={options.type ?? "text"}
+            name={key}
+            autoComplete={options.autoComplete}
+            required={!options.optional}
+            value={checkoutForm[key]}
+            disabled={isSubmitting}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${key}-error` : undefined}
+            onChange={(e) => updateField(key, e.target.value)}
+            className={`block h-12 w-full rounded-md border bg-white px-3.5 text-[15px] text-charcoal outline-none transition placeholder:text-warmgrey/70 disabled:cursor-not-allowed disabled:bg-ivory ${error ? "border-red-600 ring-1 ring-red-600/30 focus:border-red-600 focus:ring-red-600" : "border-sand focus:border-charcoal focus:ring-1 focus:ring-charcoal"}`}
+          />
+        </label>
+        {error && <p id={`${key}-error`} className="mt-1.5 flex items-center gap-1.5 text-[13px] text-red-700">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm-.75 3.5h1.5v5h-1.5v-5zm0 6.25h1.5v1.5h-1.5v-1.5z" /></svg>
+          {error}
+        </p>}
+      </div>
+    );
+  };
+
+  const money = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: value % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+  const imageSrc = (path?: string) => (!path ? "/product_placeholder.jpg" : /^https?:\/\//.test(path) || path.startsWith("/") ? path : `/${path}`);
+  const freeShipping = total >= 150;
 
   return (
-    <div className="bg-white">
-      <SectionTitle title="Checkout" path="Home | Cart | Checkout" />
-      
-      <div className="hidden h-full w-1/2 bg-white lg:block" aria-hidden="true" />
-      <div className="hidden h-full w-1/2 bg-gray-50 lg:block" aria-hidden="true" />
-
-      <main className="relative mx-auto grid max-w-screen-2xl grid-cols-1 gap-x-16 lg:grid-cols-2 lg:px-8 xl:gap-x-48">
-        <h1 className="sr-only">Order information</h1>
-
-        {/* Order Summary */}
-        <section
-          aria-labelledby="summary-heading"
-          className="bg-gray-50 px-4 pb-10 pt-16 sm:px-6 lg:col-start-2 lg:row-start-1 lg:bg-transparent lg:px-0 lg:pb-16"
-        >
-          <div className="mx-auto max-w-lg lg:max-w-none">
-            <h2 id="summary-heading" className="text-lg font-medium text-gray-900">
-              Order summary
-            </h2>
-
-            <ul
-              role="list"
-              className="divide-y divide-gray-200 text-sm font-medium text-gray-900"
-            >
+    <main className="bg-white text-charcoal lg:bg-[linear-gradient(to_right,#fff_55%,#f7f5f0_55%)]">
+      <div className="mx-auto grid max-w-[1180px] lg:grid-cols-[55%_45%]">
+        {/* Order summary (shown first on mobile) */}
+        <section aria-labelledby="summary-heading" className="border-b border-sand bg-ivory px-5 py-8 sm:px-8 lg:order-2 lg:border-b-0 lg:border-l lg:px-10 lg:py-14">
+          <div className="lg:sticky lg:top-28">
+            <h2 id="summary-heading" className="font-editorial text-[26px] font-light">Order summary</h2>
+            <ul role="list" className="mt-6 space-y-5">
               {products.map((product) => (
-                <li key={product?.id} className="flex items-start space-x-4 py-6">
-                  <Image
-                    src={product?.image ? `/${product?.image}` : "/product_placeholder.jpg"}
-                    alt={product?.title}
-                    width={80}
-                    height={80}
-                    className="h-20 w-20 flex-none rounded-md object-cover object-center"
-                  />
-                  <div className="flex-auto space-y-1">
-                    <h3>{product?.title}</h3>
-                    <p className="text-gray-500">x{product?.amount}</p>
+                <li key={product.id} className="flex items-center gap-4">
+                  <div className="relative h-16 w-16 shrink-0 rounded-md border border-sand bg-white">
+                    <Image src={imageSrc(product.image)} alt={product.title} fill sizes="64px" className="rounded-md object-cover" />
+                    <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-warmgrey px-1.5 text-[11px] text-white">{product.amount}</span>
                   </div>
-                  <p className="flex-none text-base font-medium">
-                    ${product?.price}
-                  </p>
+                  <p className="flex-1 text-[15px]">{product.title}</p>
+                  <p className="text-[15px]">{money(product.price * product.amount)}</p>
                 </li>
               ))}
             </ul>
-
-            <dl className="hidden space-y-6 border-t border-gray-200 pt-6 text-sm font-medium text-gray-900 lg:block">
-              <div className="flex items-center justify-between">
-                <dt className="text-gray-600">Subtotal</dt>
-                <dd>${total}</dd>
-              </div>
-              <div className="flex items-center justify-between">
-                <dt className="text-gray-600">Shipping</dt>
-                <dd>$5</dd>
-              </div>
-              <div className="flex items-center justify-between">
-                <dt className="text-gray-600">Taxes</dt>
-                <dd>${total / 5}</dd>
-              </div>
-              <div className="flex items-center justify-between border-t border-gray-200 pt-6">
-                <dt className="text-base">Total</dt>
-                <dd className="text-base">
-                  ${total === 0 ? 0 : Math.round(total + total / 5 + 5)}
-                </dd>
-              </div>
+            <dl className="mt-7 space-y-3 border-t border-sand pt-6 text-[15px]">
+              <div className="flex justify-between"><dt className="text-warmgrey">Subtotal</dt><dd>{money(total)}</dd></div>
+              <div className="flex justify-between"><dt className="text-warmgrey">Shipping</dt><dd>{freeShipping ? "Free" : "Confirmed with your order"}</dd></div>
+              <div className="flex items-baseline justify-between border-t border-sand pt-4"><dt className="text-[17px]">Total</dt><dd className="text-[22px] font-medium"><span className="mr-2 text-[12px] font-normal text-warmgrey">USD</span>{money(total)}</dd></div>
             </dl>
           </div>
         </section>
 
-        <form className="px-4 pt-16 sm:px-6 lg:col-start-1 lg:row-start-1 lg:px-0">
-          <div className="mx-auto max-w-lg lg:max-w-none">
-            {/* Contact Information */}
-            <section aria-labelledby="contact-info-heading">
-              <h2
-                id="contact-info-heading"
-                className="text-lg font-medium text-gray-900"
-              >
-                Contact information
-              </h2>
+        {/* Checkout form */}
+        <form
+          className="px-5 py-10 sm:px-8 lg:order-1 lg:py-14 lg:pr-14"
+          onSubmit={(e) => { e.preventDefault(); makePurchase(); }}
+          noValidate
+        >
+          <nav aria-label="Checkout steps" className="text-[11px] uppercase tracking-[.14em] text-warmgrey">
+            <Link href="/cart" className="hover:text-espresso">Cart</Link><span className="mx-2">›</span>
+            <span className="text-charcoal">Information</span><span className="mx-2">›</span>
+            <span>Confirmation</span>
+          </nav>
+          <h1 className="font-editorial mt-5 text-[40px] font-light leading-tight">Checkout</h1>
 
-              <div className="mt-6">
-                <label
-                  htmlFor="name-input"
-                  className="block text-sm font-medium text-gray-700"
-                >
-                  Name * (min 2 characters)
-                </label>
-                <div className="mt-1">
-                  <input
-                    value={checkoutForm.name}
-                    onChange={(e) =>
-                      setCheckoutForm({
-                        ...checkoutForm,
-                        name: e.target.value,
-                      })
-                    }
-                    type="text"
-                    id="name-input"
-                    name="name-input"
-                    autoComplete="given-name"
-                    required
-                    disabled={isSubmitting}
-                    className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
-                  />
-                </div>
-              </div>
-
-              <div className="mt-6">
-                <label
-                  htmlFor="lastname-input"
-                  className="block text-sm font-medium text-gray-700"
-                >
-                  Lastname * (min 2 characters)
-                </label>
-                <div className="mt-1">
-                  <input
-                    value={checkoutForm.lastname}
-                    onChange={(e) =>
-                      setCheckoutForm({
-                        ...checkoutForm,
-                        lastname: e.target.value,
-                      })
-                    }
-                    type="text"
-                    id="lastname-input"
-                    name="lastname-input"
-                    autoComplete="family-name"
-                    required
-                    disabled={isSubmitting}
-                    className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
-                  />
-                </div>
-              </div>
-
-              <div className="mt-6">
-                <label
-                  htmlFor="phone-input"
-                  className="block text-sm font-medium text-gray-700"
-                >
-                  Phone number * (min 10 digits)
-                </label>
-                <div className="mt-1">
-                  <input
-                    value={checkoutForm.phone}
-                    onChange={(e) =>
-                      setCheckoutForm({
-                        ...checkoutForm,
-                        phone: e.target.value,
-                      })
-                    }
-                    type="tel"
-                    id="phone-input"
-                    name="phone-input"
-                    autoComplete="tel"
-                    required
-                    disabled={isSubmitting}
-                    className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
-                  />
-                </div>
-              </div>
-
-              <div className="mt-6">
-                <label
-                  htmlFor="email-address"
-                  className="block text-sm font-medium text-gray-700"
-                >
-                  Email address *
-                </label>
-                <div className="mt-1">
-                  <input
-                    value={checkoutForm.email}
-                    onChange={(e) =>
-                      setCheckoutForm({
-                        ...checkoutForm,
-                        email: e.target.value,
-                      })
-                    }
-                    type="email"
-                    id="email-address"
-                    name="email-address"
-                    autoComplete="email"
-                    required
-                    disabled={isSubmitting}
-                    className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
-                  />
-                </div>
-              </div>
-            </section>
-
-            {/* Payment Notice */}
-            <section className="mt-10">
-              <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
-                <div className="flex">
-                  <div className="flex-shrink-0">
-                    <svg className="h-5 w-5 text-blue-400" viewBox="0 0 20 20" fill="currentColor">
-                      <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <div className="ml-3">
-                    <h3 className="text-sm font-medium text-blue-800">
-                      Payment Information
-                    </h3>
-                    <div className="mt-2 text-sm text-blue-700">
-                      <p>Payment will be processed after order confirmation. You will be contacted for payment details.</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* Shipping Address */}
-            <section aria-labelledby="shipping-heading" className="mt-10">
-              <h2
-                id="shipping-heading"
-                className="text-lg font-medium text-gray-900"
-              >
-                Shipping address
-              </h2>
-
-              <div className="mt-6 grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-3">
-                <div className="sm:col-span-3">
-                  <label
-                    htmlFor="company"
-                    className="block text-sm font-medium text-gray-700"
-                  >
-                    Company *
-                  </label>
-                  <div className="mt-1">
-                    <input
-                      type="text"
-                      id="company"
-                      name="company"
-                      required
-                      disabled={isSubmitting}
-                      className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
-                      value={checkoutForm.company}
-                      onChange={(e) =>
-                        setCheckoutForm({
-                          ...checkoutForm,
-                          company: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-
-                <div className="sm:col-span-3">
-                  <label
-                    htmlFor="address"
-                    className="block text-sm font-medium text-gray-700"
-                  >
-                    Address *
-                  </label>
-                  <div className="mt-1">
-                    <input
-                      type="text"
-                      id="address"
-                      name="address"
-                      autoComplete="street-address"
-                      required
-                      disabled={isSubmitting}
-                      className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
-                      value={checkoutForm.adress}
-                      onChange={(e) =>
-                        setCheckoutForm({
-                          ...checkoutForm,
-                          adress: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-
-                <div className="sm:col-span-3">
-                  <label
-                    htmlFor="apartment"
-                    className="block text-sm font-medium text-gray-700"
-                  >
-                    Apartment, suite, etc. * (required)
-                  </label>
-                  <div className="mt-1">
-                    <input
-                      type="text"
-                      id="apartment"
-                      name="apartment"
-                      required
-                      disabled={isSubmitting}
-                      className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
-                      value={checkoutForm.apartment}
-                      onChange={(e) =>
-                        setCheckoutForm({
-                          ...checkoutForm,
-                          apartment: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="city"
-                    className="block text-sm font-medium text-gray-700"
-                  >
-                    City *
-                  </label>
-                  <div className="mt-1">
-                    <input
-                      type="text"
-                      id="city"
-                      name="city"
-                      autoComplete="address-level2"
-                      required
-                      disabled={isSubmitting}
-                      className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
-                      value={checkoutForm.city}
-                      onChange={(e) =>
-                        setCheckoutForm({
-                          ...checkoutForm,
-                          city: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="region"
-                    className="block text-sm font-medium text-gray-700"
-                  >
-                    Country *
-                  </label>
-                  <div className="mt-1">
-                    <input
-                      type="text"
-                      id="region"
-                      name="region"
-                      autoComplete="address-level1"
-                      required
-                      disabled={isSubmitting}
-                      className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
-                      value={checkoutForm.country}
-                      onChange={(e) =>
-                        setCheckoutForm({
-                          ...checkoutForm,
-                          country: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="postal-code"
-                    className="block text-sm font-medium text-gray-700"
-                  >
-                    Postal code *
-                  </label>
-                  <div className="mt-1">
-                    <input
-                      type="text"
-                      id="postal-code"
-                      name="postal-code"
-                      autoComplete="postal-code"
-                      required
-                      disabled={isSubmitting}
-                      className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
-                      value={checkoutForm.postalCode}
-                      onChange={(e) =>
-                        setCheckoutForm({
-                          ...checkoutForm,
-                          postalCode: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-
-                <div className="sm:col-span-3">
-                  <label
-                    htmlFor="order-notice"
-                    className="block text-sm font-medium text-gray-700"
-                  >
-                    Order notice
-                  </label>
-                  <div className="mt-1">
-                    <textarea
-                      className="textarea textarea-bordered textarea-lg w-full disabled:bg-gray-100 disabled:cursor-not-allowed"
-                      id="order-notice"
-                      name="order-notice"
-                      autoComplete="order-notice"
-                      disabled={isSubmitting}
-                      value={checkoutForm.orderNotice}
-                      onChange={(e) =>
-                        setCheckoutForm({
-                          ...checkoutForm,
-                          orderNotice: e.target.value,
-                        })
-                      }
-                    ></textarea>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <div className="mt-10 border-t border-gray-200 pt-6 ml-0">
-              <button
-                type="button"
-                onClick={makePurchase}
-                disabled={isSubmitting}
-                className="w-full rounded-md border border-transparent bg-blue-500 px-20 py-2 text-lg font-medium text-white shadow-sm hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 focus:ring-offset-gray-50 sm:order-last disabled:bg-gray-400 disabled:cursor-not-allowed"
-              >
-                {isSubmitting ? "Processing Order..." : "Place Order"}
-              </button>
+          <fieldset className="mt-10" disabled={isSubmitting}>
+            <legend className="text-[12px] font-medium uppercase tracking-[.12em]">Contact</legend>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {field("email", "Email", { type: "email", autoComplete: "email", className: "sm:col-span-2" })}
+              {field("phone", "Phone", { type: "tel", autoComplete: "tel", className: "sm:col-span-2" })}
             </div>
-          </div>
+          </fieldset>
+
+          <fieldset className="mt-10" disabled={isSubmitting}>
+            <legend className="text-[12px] font-medium uppercase tracking-[.12em]">Delivery</legend>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {field("country", "Country / Region", { autoComplete: "country-name", className: "sm:col-span-2" })}
+              {field("name", "First name", { autoComplete: "given-name" })}
+              {field("lastname", "Last name", { autoComplete: "family-name" })}
+              {field("company", "Company", { autoComplete: "organization", optional: true, className: "sm:col-span-2" })}
+              {field("adress", "Address", { autoComplete: "address-line1", className: "sm:col-span-2" })}
+              {field("apartment", "Apartment, suite, etc.", { autoComplete: "address-line2", optional: true, className: "sm:col-span-2" })}
+              {field("city", "City", { autoComplete: "address-level2" })}
+              {field("postalCode", "Postal code", { autoComplete: "postal-code" })}
+            </div>
+          </fieldset>
+
+          <fieldset className="mt-10" disabled={isSubmitting}>
+            <legend className="text-[12px] font-medium uppercase tracking-[.12em]">Order note</legend>
+            <label className="mt-4 block">
+              <span className="sr-only">Order note</span>
+              <textarea
+                name="orderNotice"
+                rows={3}
+                maxLength={500}
+                placeholder="Anything we should know? (optional)"
+                value={checkoutForm.orderNotice}
+                onChange={(e) => setCheckoutForm({ ...checkoutForm, orderNotice: e.target.value })}
+                className="block w-full rounded-md border border-sand px-3.5 py-3 text-[15px] outline-none transition placeholder:text-warmgrey/70 focus:border-charcoal focus:ring-1 focus:ring-charcoal disabled:bg-ivory"
+              />
+            </label>
+          </fieldset>
+
+          <section className="mt-10">
+            <h2 className="text-[12px] font-medium uppercase tracking-[.12em]">Payment</h2>
+            <div className="mt-4 rounded-md border border-sand bg-ivory p-5 text-[14px] leading-relaxed text-warmgrey">
+              No payment is taken now. After you place your order, our team will contact you to confirm it and arrange payment.
+            </div>
+          </section>
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="mt-10 w-full rounded-md bg-espresso py-4 text-[12px] font-medium uppercase tracking-[.12em] text-white transition hover:bg-ink disabled:cursor-not-allowed disabled:bg-warmgrey/40"
+          >
+            {isSubmitting ? "Placing order…" : "Place order"}
+          </button>
+          <Link href="/cart" className="mt-6 inline-block text-[13px] text-warmgrey underline underline-offset-4 hover:text-espresso">‹ Return to cart</Link>
         </form>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 };
 

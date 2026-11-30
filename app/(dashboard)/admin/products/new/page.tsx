@@ -3,6 +3,7 @@ import { DashboardSidebar } from "@/components";
 import apiClient from "@/lib/api";
 import { convertCategoryNameToURLFriendly as convertSlugToURLFriendly } from "@/utils/categoryFormating";
 import { sanitizeFormData } from "@/lib/form-sanitize";
+import StoryStyleFields, { type MaterialStoryInput, type StoryStyle } from "@/components/admin/StoryStyleFields";
 import Image from "next/image";
 import React, { useEffect, useState } from "react";
 import toast from "react-hot-toast";
@@ -18,6 +19,8 @@ const AddNewProduct = () => {
     description: string;
     slug: string;
     categoryId: string;
+    storyStyle: StoryStyle;
+    materialStory: MaterialStoryInput | null;
   }>({
     merchantId: "",
     title: "",
@@ -28,6 +31,8 @@ const AddNewProduct = () => {
     description: "",
     slug: "",
     categoryId: "",
+    storyStyle: "gallery",
+    materialStory: null,
   });
   const [categories, setCategories] = useState<Category[]>([]);
   const [merchants, setMerchants] = useState<Merchant[]>([]);
@@ -66,6 +71,8 @@ const AddNewProduct = () => {
           description: "",
           slug: "",
           categoryId: categories[0]?.id || "",
+          storyStyle: "gallery",
+          materialStory: null,
         });
       } else {
         const errorData = await response.json();
@@ -130,6 +137,8 @@ const AddNewProduct = () => {
           description: "",
           slug: "",
           categoryId: data[0]?.id,
+          storyStyle: "gallery",
+          materialStory: null,
         });
       });
   };
@@ -307,6 +316,11 @@ const AddNewProduct = () => {
             ></textarea>
           </label>
         </div>
+        <StoryStyleFields
+          storyStyle={product.storyStyle}
+          materialStory={product.materialStory}
+          onChange={(value) => setProduct({ ...product, ...value })}
+        />
         <div className="flex gap-x-2">
           <button
             onClick={addProduct}
