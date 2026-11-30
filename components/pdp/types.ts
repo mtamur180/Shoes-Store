@@ -1,4 +1,4 @@
-export type PdpVariant = { id: string; color: string; colorHex: string; images: string[]; sizes: { value: string; stock: number }[] };
+export type PdpVariant = { id: string; color: string; colorHex: string; images: string[]; sizes: { id?: string; value: string; stock: number }[] };
 export type PdpReview = { id: string; name: string; rating: number; date: string; body: string; verified: boolean };
 export type StoryStyle = "gallery" | "material";
 export type MaterialStorySlide = { heading?: string; body: string };

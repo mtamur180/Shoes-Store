@@ -5,7 +5,7 @@ export default function AuthLayout({ title, subtitle, children, footer }: { titl
   return <main className="flex min-h-[70vh] items-start justify-center bg-white px-5 py-16 text-charcoal sm:py-24">
     <div className="w-full max-w-[420px]">
       <nav aria-label="Breadcrumb" className="text-center text-[11px] uppercase tracking-[.14em] text-warmgrey">
-        <Link href="/" className="hover:text-espresso">Home</Link><span className="mx-2">/</span><span className="text-charcoal">Account</span>
+        <Link href="/" className="hover:text-espresso">Home</Link><span className="mx-2">/</span><span className="text-charcoal">Staff</span>
       </nav>
       <h1 className="font-editorial mt-5 text-center text-[40px] font-light leading-tight sm:text-[44px]">{title}</h1>
       {subtitle && <p className="mt-3 text-center text-[15px] text-warmgrey">{subtitle}</p>}

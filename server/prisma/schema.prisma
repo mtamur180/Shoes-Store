@@ -19,9 +19,22 @@ model Product {
   title          String
   mainImage      String
   price          Int                      @default(0)
+  // Old price shown crossed out when on sale
+  compareAtPrice Int?
+  material       String?
+  // Small label on cards, e.g. "New arrival", "Best seller"
+  badge          String?
+  // [["Toe shape","Pointed"], ...]
+  specs          Json?
+  isPublished    Boolean                  @default(true)
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  variants       ProductVariant[]
+  collections    CollectionProduct[]
+  reviews        Review[]
   rating         Int                      @default(0)
-  description    String
-  manufacturer   String
+  description    String                   @db.Text
+  manufacturer   String                   @default("LUMZAE")
   inStock        Int                      @default(1)
   // "Behind the Boot" design on the product page: "gallery" (image cards) or "material" (one image + text slides)
   storyStyle     String                   @default("gallery")
@@ -32,8 +45,8 @@ model Product {
   customerOrders customer_order_product[]
   Wishlist       Wishlist[]
 
-  merchantId     String
-  merchant       Merchant @relation(fields: [merchantId], references: [id])
+  merchantId     String?
+  merchant       Merchant? @relation(fields: [merchantId], references: [id])
   // Back relation for bulk upload items
   bulkUploadItems bulk_upload_item[]      @relation("ProductBulkItems")
 }
@@ -57,21 +70,30 @@ model User {
 
 model Customer_order {
   id          String                   @id @default(uuid())
+  orderNumber String
+  // Secret for the thank-you page link
+  accessToken String
+  paymentMethod String                 @default("cod")
+  subtotal    Int                      @default(0)
+  shippingCost Int                     @default(0)
+  updatedAt   DateTime                 @updatedAt
   name        String
   lastname    String
   phone       String
   email       String
-  company     String
+  company     String                   @default("")
   adress      String
-  apartment   String
+  apartment   String                   @default("")
   postalCode  String
   dateTime    DateTime?                @default(now())
-  status      String
+  status      String                   @default("pending")
   city        String
   country     String
   orderNotice String?
   total       Int
   products    customer_order_product[]
+
+  @@index([orderNumber])
 }
 
 model customer_order_product {
@@ -81,6 +103,13 @@ model customer_order_product {
   product         Product        @relation(fields: [productId], references: [id])
   productId       String
   quantity        Int
+  // Snapshot at the time of purchase
+  title           String                 @default("")
+  price           Int                    @default(0)
+  size            String?
+  color           String?
+  image           String?
+  sizeId          String?
 }
 
 model Category {
@@ -192,4 +221,82 @@ enum BulkUploadItemStatus {
   CREATED
   UPDATED
   ERROR
+}
+
+// A colour of a product, with its own photos and sizes
+model ProductVariant {
+  id        String        @id @default(uuid())
+  productId String
+  product   Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  color     String
+  colorHex  String        @default("#2C1A0E")
+  images    Json
+  sortOrder Int           @default(0)
+  sizes     ProductSize[]
+
+  @@index([productId])
+}
+
+model ProductSize {
+  id        String         @id @default(uuid())
+  variantId String
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  size      String
+  stock     Int            @default(0)
+  sortOrder Int            @default(0)
+
+  @@index([variantId])
+}
+
+model Collection {
+  id          String              @id @default(uuid())
+  slug        String              @unique
+  title       String
+  eyebrow     String              @default("")
+  description String              @default("") @db.Text
+  image       String              @default("")
+  showInMenu  Boolean             @default(true)
+  // Shown in the "World of LUMZAE" carousel
+  featured    Boolean             @default(true)
+  sortOrder   Int                 @default(0)
+  products    CollectionProduct[]
+  createdAt   DateTime            @default(now())
+}
+
+model CollectionProduct {
+  collectionId String
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sortOrder    Int        @default(0)
+
+  @@id([collectionId, productId])
+  @@index([productId])
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String
+  email     String
+  rating    Int
+  title     String   @default("")
+  body      String   @db.Text
+  // pending | approved | hidden
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+
+  @@index([productId, status])
+}
+
+model ContactMessage {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  phone     String   @default("")
+  subject   String   @default("")
+  message   String   @db.Text
+  handled   Boolean  @default(false)
+  createdAt DateTime @default(now())
 }

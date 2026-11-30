@@ -1,4 +1,5 @@
 "use client";
+import { STORE, shippingFor } from "@/lib/store-config";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -9,7 +10,7 @@ import QuantityInputCart from "@/components/QuantityInputCart";
 import { productImageUrl } from "@/lib/product-card";
 import { sanitize } from "@/lib/sanitize";
 
-export const FREE_SHIPPING_THRESHOLD = 150;
+export const FREE_SHIPPING_THRESHOLD = STORE.freeShippingThreshold;
 export const money = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: value % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
 export const CartModule = () => {
@@ -81,10 +82,10 @@ export const CartModule = () => {
 
         <dl className="mt-7 space-y-3 text-[15px]">
           <div className="flex justify-between"><dt className="text-warmgrey">Subtotal ({itemCount} {itemCount === 1 ? "item" : "items"})</dt><dd>{money(total)}</dd></div>
-          <div className="flex justify-between"><dt className="text-warmgrey">Shipping</dt><dd>{remainingForFreeShipping > 0 ? "Calculated at checkout" : "Free"}</dd></div>
-          <div className="flex justify-between border-t border-sand pt-4 text-[17px]"><dt>Total</dt><dd className="font-medium">{money(total)}</dd></div>
+          <div className="flex justify-between"><dt className="text-warmgrey">Shipping</dt><dd>{shippingFor(total) ? money(shippingFor(total)) : "Free"}</dd></div>
+          <div className="flex justify-between border-t border-sand pt-4 text-[17px]"><dt>Total</dt><dd className="font-medium">{money(total + shippingFor(total))}</dd></div>
         </dl>
-        <p className="mt-2 text-[13px] text-warmgrey">Taxes and shipping are confirmed at checkout.</p>
+        <p className="mt-2 text-[13px] text-warmgrey">Pay in cash on delivery.</p>
 
         <Link href="/checkout" className="mt-7 block bg-espresso py-4 text-center text-[12px] font-medium uppercase tracking-[.12em] text-white transition hover:bg-ink">Checkout</Link>
         <ul className="mt-6 space-y-2 text-[13px] text-warmgrey">

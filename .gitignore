@@ -63,3 +63,6 @@ tmp/
 .env
 .env*.local
 *.log
+
+# product photo uploads (stored outside git)
+/uploads

@@ -9,6 +9,8 @@ export type ProductCardData = {
   subtitle: string;
   rating: number;
   inStock: number;
+  /** True when the shopper must pick a size on the product page */
+  hasSizes?: boolean;
 };
 
 export function productImageUrl(path?: string | null): string {

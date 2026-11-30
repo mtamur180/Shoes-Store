@@ -1,9 +1,8 @@
+export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import apiClient from "@/lib/api";
-import { demoShoes } from "@/lib/demo-shoes";
-import { toProductCardData } from "@/lib/product-card";
+import { searchProducts } from "@/lib/catalog";
 import { sanitize } from "@/lib/sanitize";
 import ProductCard from "@/components/ProductCard";
 import SearchSortSelect from "@/components/shop/SearchSortSelect";
@@ -14,20 +13,6 @@ type Props = { searchParams: Promise<{ search?: string; sort?: string }> };
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const query = sanitize((await searchParams)?.search);
   return { title: query ? `Search: ${query} | LUMZAE` : "Search | LUMZAE" };
-}
-
-async function searchProducts(query: string): Promise<any[]> {
-  try {
-    const response = await apiClient.get(`/api/search?query=${encodeURIComponent(query)}`, { cache: "no-store" });
-    if (response.ok) {
-      const result = await response.json();
-      if (Array.isArray(result)) return result;
-    }
-  } catch {
-    // API not reachable — fall back to the demo catalog below
-  }
-  const needle = query.toLowerCase();
-  return demoShoes.filter((shoe) => [shoe.title, shoe.description, shoe.category.name].some((text) => text.toLowerCase().includes(needle)));
 }
 
 function sortResults<T extends { title: string; price: number }>(items: T[], sort?: string) {
@@ -41,7 +26,7 @@ function sortResults<T extends { title: string; price: number }>(items: T[], sor
 const SearchPage = async ({ searchParams }: Props) => {
   const sp = await searchParams;
   const query = sanitize(sp?.search).slice(0, 100);
-  const items = query ? sortResults((await searchProducts(query)).map(toProductCardData), sp?.sort) : [];
+  const items = query ? sortResults(await searchProducts(query), sp?.sort) : [];
 
   return <main className="bg-white px-5 pb-24 pt-10 text-charcoal sm:px-8 lg:px-16">
     <form action="/search" method="get" role="search" className="flex h-14 items-center gap-3 rounded-md bg-ivory px-5">

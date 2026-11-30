@@ -1,15 +1,13 @@
 "use client";
+import { shippingFor } from "@/lib/store-config";
 import Link from "next/link";
 import { useProductStore } from "../_zustand/store";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import apiClient from "@/lib/api";
 
 const CheckoutPage = () => {
-  const { data: session } = useSession();
   const [checkoutForm, setCheckoutForm] = useState({
     name: "",
     lastname: "",
@@ -108,208 +106,29 @@ const CheckoutPage = () => {
     }
 
     setIsSubmitting(true);
-
     try {
-      console.log("🚀 Starting order creation...");
-      
-      // Get user ID if logged in
-      let userId = null;
-      if (session?.user?.email) {
-        try {
-          console.log("🔍 Getting user ID for logged-in user:", session.user.email);
-          const userResponse = await apiClient.get(`/api/users/email/${session.user.email}`);
-          if (userResponse.ok) {
-            const userData = await userResponse.json();
-            userId = userData.id;
-            console.log("✅ Found user ID:", userId);
-          } else {
-            console.log("❌ Could not find user with email:", session.user.email);
-          }
-        } catch (userError) {
-          console.log("⚠️  Error getting user ID:", userError);
-        }
-      }
-      
-      // Prepare the order data
-      const orderData = {
-        name: checkoutForm.name.trim(),
-        lastname: checkoutForm.lastname.trim(),
-        phone: checkoutForm.phone.trim(),
-        email: checkoutForm.email.trim().toLowerCase(),
-        company: checkoutForm.company.trim(),
-        adress: checkoutForm.adress.trim(),
-        apartment: checkoutForm.apartment.trim(),
-        postalCode: checkoutForm.postalCode.trim(),
-        status: "pending",
-        total: total,
-        city: checkoutForm.city.trim(),
-        country: checkoutForm.country.trim(),
-        orderNotice: checkoutForm.orderNotice.trim(),
-        userId: userId // Add user ID for notifications
-      };
-
-      console.log("📋 Order data being sent:", orderData);
-
-      // Send order data to server for validation and processing
-      const response = await apiClient.post("/api/orders", orderData);
-
-      console.log("📡 API Response received:");
-      console.log("  Status:", response.status);
-      console.log("  Status Text:", response.statusText);
-      console.log("  Response OK:", response.ok);
-      
-      // Check if response is ok before parsing
-      if (!response.ok) {
-        console.error("❌ Response not OK:", response.status, response.statusText);
-        const errorText = await response.text();
-        console.error("Error response body:", errorText);
-        
-        // Try to parse as JSON to get detailed error info
-        try {
-          const errorData = JSON.parse(errorText);
-          console.error("Parsed error data:", errorData);
-          
-          // Handle different error types
-          if (response.status === 409) {
-            // Duplicate order error
-            toast.error(errorData.details || errorData.error || "Duplicate order detected");
-            return; // Don't throw, just return to stop execution
-          } else if (errorData.details && Array.isArray(errorData.details)) {
-            // Validation errors
-            applyServerFieldErrors(errorData.details);
-          } else if (typeof errorData.details === 'string') {
-            // Single error message in details
-            toast.error(errorData.details);
-          } else {
-            // Fallback error message
-            toast.error(errorData.error || "Order creation failed");
-          }
-        } catch (parseError) {
-          console.error("Could not parse error as JSON:", parseError);
-          toast.error("Order creation failed. Please try again.");
-        }
-        
-        return; // Stop execution instead of throwing
-      }
-
-      const data = await response.json();
-      console.log("✅ Parsed response data:", data);
-      
-      const orderId: string = data.id;
-      console.log("🆔 Extracted order ID:", orderId);
-
-      if (!orderId) {
-        console.error("❌ Order ID is missing or falsy!");
-        console.error("Full response data:", JSON.stringify(data, null, 2));
-        throw new Error("Order ID not received from server");
-      }
-
-      console.log("✅ Order ID validation passed, proceeding with product addition...");
-
-      // Add products to order
-      for (let i = 0; i < products.length; i++) {
-        console.log(`🛍️ Adding product ${i + 1}/${products.length}:`, {
-          orderId,
-          productId: (products[i].productId ?? products[i].id),
-          quantity: products[i].amount
-        });
-        
-        await addOrderProduct(orderId, (products[i].productId ?? products[i].id), products[i].amount);
-        console.log(`✅ Product ${i + 1} added successfully`);
-      }
-
-      console.log(" All products added successfully!");
-
-      // Clear form and cart
-      setCheckoutForm({
-        name: "",
-        lastname: "",
-        phone: "",
-        email: "",
-        company: "",
-        adress: "",
-        apartment: "",
-        city: "",
-        country: "",
-        postalCode: "",
-        orderNotice: "",
+      // The server works out prices, shipping and stock — the browser only sends what was chosen.
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer: checkoutForm,
+          items: products.map((line) => ({ productId: line.productId ?? line.id, sizeId: line.sizeId ?? null, quantity: line.amount })),
+        }),
       });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (Array.isArray(data.details) && data.details.length) applyServerFieldErrors(data.details);
+        else toast.error(data.error || "We couldn't place your order. Please try again.");
+        return;
+      }
       clearCart();
-      
-      // Refresh notification count if user is logged in
-      try {
-        // This will trigger a refresh of notifications in the background
-        window.dispatchEvent(new CustomEvent('orderCompleted'));
-      } catch (error) {
-        console.log('Note: Could not trigger notification refresh');
-      }
-      
-      toast.success("Order created successfully! You will be contacted for payment.");
-      setTimeout(() => {
-        router.push("/");
-      }, 1000);
-    } catch (error: any) {
-      console.error("💥 Error in makePurchase:", error);
-      
-      // Handle server validation errors
-      if (error.response?.status === 400) {
-        console.log(" Handling 400 error...");
-        try {
-          const errorData = await error.response.json();
-          console.log("Error data:", errorData);
-          if (errorData.details && Array.isArray(errorData.details)) {
-            // Show specific validation errors
-            applyServerFieldErrors(errorData.details);
-          } else {
-            toast.error(errorData.error || "Validation failed");
-          }
-        } catch (parseError) {
-          console.error("Failed to parse error response:", parseError);
-          toast.error("Validation failed");
-        }
-      } else if (error.response?.status === 409) {
-        toast.error("Duplicate order detected. Please wait before creating another order.");
-      } else {
-        console.log("🔍 Handling generic error...");
-        toast.error("Failed to create order. Please try again.");
-      }
+      router.push(`/order/${data.orderNumber}?t=${data.accessToken}&new=1`);
+    } catch (error) {
+      console.error("Order failed:", error);
+      toast.error("Network error — please check your connection and try again.");
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const addOrderProduct = async (
-    orderId: string,
-    productId: string,
-    productQuantity: number
-  ) => {
-    try {
-      console.log("️ Adding product to order:", {
-        customerOrderId: orderId,
-        productId,
-        quantity: productQuantity
-      });
-      
-      const response = await apiClient.post("/api/order-product", {
-        customerOrderId: orderId,
-        productId: productId,
-        quantity: productQuantity,
-      });
-
-      console.log("📡 Product order response:", response);
-      
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("❌ Product order failed:", response.status, errorText);
-        throw new Error(`Product order failed: ${response.status}`);
-      }
-
-      const data = await response.json();
-      console.log("✅ Product order successful:", data);
-      
-    } catch (error) {
-      console.error("💥 Error creating product order:", error);
-      throw error;
     }
   };
 
@@ -366,7 +185,8 @@ const CheckoutPage = () => {
 
   const money = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: value % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
   const imageSrc = (path?: string) => (!path ? "/product_placeholder.jpg" : /^https?:\/\//.test(path) || path.startsWith("/") ? path : `/${path}`);
-  const freeShipping = total >= 150;
+  const shipping = shippingFor(total);
+  const grandTotal = total + shipping;
 
   return (
     <main className="bg-white text-charcoal lg:bg-[linear-gradient(to_right,#fff_55%,#f7f5f0_55%)]">
@@ -389,8 +209,8 @@ const CheckoutPage = () => {
             </ul>
             <dl className="mt-7 space-y-3 border-t border-sand pt-6 text-[15px]">
               <div className="flex justify-between"><dt className="text-warmgrey">Subtotal</dt><dd>{money(total)}</dd></div>
-              <div className="flex justify-between"><dt className="text-warmgrey">Shipping</dt><dd>{freeShipping ? "Free" : "Confirmed with your order"}</dd></div>
-              <div className="flex items-baseline justify-between border-t border-sand pt-4"><dt className="text-[17px]">Total</dt><dd className="text-[22px] font-medium"><span className="mr-2 text-[12px] font-normal text-warmgrey">USD</span>{money(total)}</dd></div>
+              <div className="flex justify-between"><dt className="text-warmgrey">Shipping</dt><dd>{shipping ? money(shipping) : "Free"}</dd></div>
+              <div className="flex items-baseline justify-between border-t border-sand pt-4"><dt className="text-[17px]">Total</dt><dd className="text-[22px] font-medium"><span className="mr-2 text-[12px] font-normal text-warmgrey">USD</span>{money(grandTotal)}</dd></div>
             </dl>
           </div>
         </section>
@@ -448,9 +268,13 @@ const CheckoutPage = () => {
 
           <section className="mt-10">
             <h2 className="text-[12px] font-medium uppercase tracking-[.12em]">Payment</h2>
-            <div className="mt-4 rounded-md border border-sand bg-ivory p-5 text-[14px] leading-relaxed text-warmgrey">
-              No payment is taken now. After you place your order, our team will contact you to confirm it and arrange payment.
-            </div>
+            <label className="mt-4 flex cursor-pointer items-start gap-4 rounded-md border border-charcoal bg-white p-5">
+              <input type="radio" name="paymentMethod" value="cod" checked readOnly className="mt-1 h-4 w-4 accent-espresso" />
+              <span>
+                <span className="block text-[15px] font-medium text-charcoal">Cash on Delivery</span>
+                <span className="mt-1 block text-[14px] leading-relaxed text-warmgrey">Pay in cash when your order arrives. Please have the exact amount ready: {money(grandTotal)}.</span>
+              </span>
+            </label>
           </section>
 
           <button
@@ -458,7 +282,7 @@ const CheckoutPage = () => {
             disabled={isSubmitting}
             className="mt-10 w-full rounded-md bg-espresso py-4 text-[12px] font-medium uppercase tracking-[.12em] text-white transition hover:bg-ink disabled:cursor-not-allowed disabled:bg-warmgrey/40"
           >
-            {isSubmitting ? "Placing order…" : "Place order"}
+            {isSubmitting ? "Placing order…" : `Place order · ${money(grandTotal)}`}
           </button>
           <Link href="/cart" className="mt-6 inline-block text-[13px] text-warmgrey underline underline-offset-4 hover:text-espresso">‹ Return to cart</Link>
         </form>

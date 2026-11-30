@@ -1,4 +1,18 @@
 import type { MetadataRoute } from "next";
-import { demoCollections } from "@/lib/demo-collections";
-import { demoShoes } from "@/lib/demo-shoes";
-export default function sitemap(): MetadataRoute.Sitemap { const base = process.env.NEXT_PUBLIC_SITE_URL || "https://yourdomain.com"; const now = new Date(); return [{ url: base, lastModified: now }, ...demoCollections.map((collection) => ({ url: `${base}/collections/${collection.slug}`, lastModified: now })), ...demoShoes.map((product) => ({ url: `${base}/products/${product.slug}`, lastModified: now }))]; }
+import { allProductSlugs, listCollections } from "@/lib/catalog";
+import { STORE } from "@/lib/store-config";
+
+export const dynamic = "force-dynamic";
+
+const PAGES = ["", "/shop", "/new-arrivals", "/about", "/contact", "/faq", "/shipping-returns", "/size-guide", "/track-order", "/privacy", "/terms"];
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const base = STORE.siteUrl.replace(/\/$/, "");
+  const now = new Date();
+  const [slugs, collections] = await Promise.all([allProductSlugs(), listCollections("all")]);
+  return [
+    ...PAGES.map((path) => ({ url: `${base}${path}`, lastModified: now })),
+    ...collections.map((c) => ({ url: `${base}/collections/${c.slug}`, lastModified: now })),
+    ...slugs.map((slug) => ({ url: `${base}/product/${slug}`, lastModified: now })),
+  ];
+}

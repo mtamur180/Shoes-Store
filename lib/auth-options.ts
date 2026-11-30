@@ -60,6 +60,15 @@ export const authOptions: NextAuthOptions = {
         token.role = user.role;
         token.id = user.id;
         token.iat = Math.floor(Date.now() / 1000); // issued at
+      } else if (token.id) {
+        // Re-read the role so admin rights granted/removed in the database apply without signing out
+        try {
+          const dbUser = await prisma.user.findUnique({ where: { id: token.id }, select: { role: true } });
+          if (!dbUser) return {}; // account was deleted
+          token.role = dbUser.role ?? "user";
+        } catch (error) {
+          console.error("Could not refresh user role:", error);
+        }
       }
       // Expire tokens after 15 minutes to force re-authentication
       const tokenAge = Math.floor(Date.now() / 1000) - (token.iat as number);

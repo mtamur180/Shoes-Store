@@ -1,397 +1,61 @@
-"use client";
-import { DashboardSidebar } from "@/components";
-import apiClient from "@/lib/api";
-import { isValidEmailAddressFormat, isValidNameOrLastname } from "@/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import React, { useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import { notFound } from "next/navigation";
+import prisma from "@/utils/db";
+import { ORDER_STATUS_LABEL, STATUS_TONE, money, type OrderStatus } from "@/lib/store-config";
+import { mailConfigured } from "@/lib/mailer";
+import OrderStatusControl from "@/components/admin/OrderStatusControl";
 
-interface OrderProduct {
-  id: string;
-  customerOrderId: string;
-  productId: string;
-  quantity: number;
-  product: {
-    id: string;
-    slug: string;
-    title: string;
-    mainImage: string;
-    price: number;
-    rating: number;
-    description: string;
-    manufacturer: string;
-    inStock: number;
-    categoryId: string;
-  };
-}
+export default async function AdminOrderPage({ params }: { params: Promise<{ id: string }> }) {
+  const order = await prisma.customer_order.findUnique({ where: { id: (await params).id }, include: { products: true } });
+  if (!order) notFound();
 
-const AdminSingleOrder = () => {
-  const [orderProducts, setOrderProducts] = useState<OrderProduct[]>();
-  const [order, setOrder] = useState<Order>({
-    id: "",
-    adress: "",
-    apartment: "",
-    company: "",
-    dateTime: "",
-    email: "",
-    lastname: "",
-    name: "",
-    phone: "",
-    postalCode: "",
-    city: "",
-    country: "",
-    orderNotice: "",
-    status: "processing",
-    total: 0,
-  });
-  const params = useParams<{ id: string }>();
+  return <div className="max-w-5xl">
+    <Link href="/admin/orders" className="text-[13px] text-warmgrey hover:text-charcoal">← All orders</Link>
+    <div className="mt-2 flex flex-wrap items-center gap-3">
+      <h1 className="font-editorial text-[34px] leading-tight">Order {order.orderNumber}</h1>
+      <span className={`rounded-full px-3 py-1 text-[13px] font-medium ${STATUS_TONE[order.status] ?? STATUS_TONE.pending}`}>{ORDER_STATUS_LABEL[order.status as OrderStatus] ?? order.status}</span>
+    </div>
+    <p className="mt-1 text-[14px] text-warmgrey">Placed {order.dateTime?.toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" })} · Cash on Delivery</p>
 
-  const router = useRouter();
-
-  useEffect(() => {
-    const fetchOrderData = async () => {
-      const response = await apiClient.get(
-        `/api/orders/${params?.id}`
-      );
-      const data: Order = await response.json();
-      setOrder(data);
-    };
-
-    const fetchOrderProducts = async () => {
-      const response = await apiClient.get(
-        `/api/order-product/${params?.id}`
-      );
-      const data: OrderProduct[] = await response.json();
-      setOrderProducts(data);
-    };
-
-    fetchOrderData();
-    fetchOrderProducts();
-  }, [params?.id]);
-
-  const updateOrder = async () => {
-    if (
-      order?.name.length > 0 &&
-      order?.lastname.length > 0 &&
-      order?.phone.length > 0 &&
-      order?.email.length > 0 &&
-      order?.company.length > 0 &&
-      order?.adress.length > 0 &&
-      order?.apartment.length > 0 &&
-      order?.city.length > 0 &&
-      order?.country.length > 0 &&
-      order?.postalCode.length > 0
-    ) {
-      if (!isValidNameOrLastname(order?.name)) {
-        toast.error("You entered invalid name format");
-        return;
-      }
-
-      if (!isValidNameOrLastname(order?.lastname)) {
-        toast.error("You entered invalid lastname format");
-        return;
-      }
-
-      if (!isValidEmailAddressFormat(order?.email)) {
-        toast.error("You entered invalid email format");
-        return;
-      }
-
-      apiClient.put(`/api/orders/${order?.id}`, {
-        method: "PUT", // or 'PUT'
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(order),
-      })
-        .then((response) => {
-          if (response.status === 200) {
-            toast.success("Order updated successfuly");
-          } else {
-            throw Error("There was an error while updating a order");
-          }
-        })
-        .catch((error) =>
-          toast.error("There was an error while updating a order")
-        );
-    } else {
-      toast.error("Please fill all fields");
-    }
-  };
-
-  const deleteOrder = async () => {
-    const requestOptions = {
-      method: "DELETE",
-    };
-
-    apiClient.delete(
-      `/api/order-product/${order?.id}`,
-      requestOptions
-    ).then((response) => {
-      apiClient.delete(
-        `/api/orders/${order?.id}`,
-        requestOptions
-      ).then((response) => {
-        toast.success("Order deleted successfully");
-        router.push("/admin/orders");
-      });
-    });
-  };
-
-  return (
-    <div className="bg-white flex justify-start max-w-screen-2xl mx-auto xl:h-full max-xl:flex-col max-xl:gap-y-5">
-      <DashboardSidebar />
-      <div className="flex flex-col gap-y-7 xl:ml-5 w-full max-xl:px-5">
-        <h1 className="text-3xl font-semibold">Order details</h1>
-        <div className="mt-5">
-          <label className="w-full">
-            <div>
-              <span className="text-xl font-bold">Order ID:</span>
-              <span className="text-base"> {order?.id}</span>
-            </div>
-          </label>
-        </div>
-        <div className="flex gap-x-2 max-sm:flex-col">
-          <div>
-            <label className="form-control w-full max-w-xs">
-              <div className="label">
-                <span className="label-text">Name:</span>
+    <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_320px]">
+      <div className="space-y-5">
+        <section className="rounded-lg border border-sand bg-white p-5">
+          <h2 className="text-[15px] font-medium">Items</h2>
+          <ul className="mt-3 divide-y divide-sand">
+            {order.products.map((line) => <li key={line.id} className="flex items-center gap-4 py-3">
+              <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded bg-ivory">{line.image && <Image src={line.image} alt="" fill sizes="64px" className="object-cover" />}</span>
+              <div className="flex-1">
+                <Link href={`/admin/products/${line.productId}`} className="font-medium hover:underline">{line.title || "Product"}</Link>
+                <p className="text-[13px] text-warmgrey">{[line.color, line.size && `Size ${line.size}`].filter(Boolean).join(" · ") || "—"}</p>
               </div>
-              <input
-                type="text"
-                className="input input-bordered w-full max-w-xs"
-                value={order?.name}
-                onChange={(e) => setOrder({ ...order, name: e.target.value })}
-              />
-            </label>
-          </div>
-          <div>
-            <label className="form-control w-full max-w-xs">
-              <div className="label">
-                <span className="label-text">Lastname:</span>
-              </div>
-              <input
-                type="text"
-                className="input input-bordered w-full max-w-xs"
-                value={order?.lastname}
-                onChange={(e) =>
-                  setOrder({ ...order, lastname: e.target.value })
-                }
-              />
-            </label>
-          </div>
-        </div>
+              <p className="text-[14px] text-warmgrey">{line.quantity} × {money(line.price)}</p>
+              <p className="w-20 text-right font-medium">{money(line.price * line.quantity)}</p>
+            </li>)}
+          </ul>
+          <dl className="mt-3 space-y-1.5 border-t border-sand pt-3 text-[14px]">
+            <div className="flex justify-between"><dt className="text-warmgrey">Subtotal</dt><dd>{money(order.subtotal)}</dd></div>
+            <div className="flex justify-between"><dt className="text-warmgrey">Shipping</dt><dd>{order.shippingCost ? money(order.shippingCost) : "Free"}</dd></div>
+            <div className="flex justify-between text-[16px] font-medium"><dt>Total to collect (cash)</dt><dd>{money(order.total)}</dd></div>
+          </dl>
+        </section>
+        {order.orderNotice && <section className="rounded-lg border border-sand bg-white p-5"><h2 className="text-[15px] font-medium">Customer note</h2><p className="mt-2 whitespace-pre-line text-[14px] text-warmgrey">{order.orderNotice}</p></section>}
+      </div>
 
-        <div>
-          <label className="form-control w-full max-w-xs">
-            <div className="label">
-              <span className="label-text">Phone number:</span>
-            </div>
-            <input
-              type="text"
-              className="input input-bordered w-full max-w-xs"
-              value={order?.phone}
-              onChange={(e) => setOrder({ ...order, phone: e.target.value })}
-            />
-          </label>
-        </div>
-
-        <div>
-          <label className="form-control w-full max-w-xs">
-            <div className="label">
-              <span className="label-text">Email adress:</span>
-            </div>
-            <input
-              type="email"
-              className="input input-bordered w-full max-w-xs"
-              value={order?.email}
-              onChange={(e) => setOrder({ ...order, email: e.target.value })}
-            />
-          </label>
-        </div>
-
-        <div>
-          <label className="form-control w-full max-w-xs">
-            <div className="label">
-              <span className="label-text">Company (optional):</span>
-            </div>
-            <input
-              type="text"
-              className="input input-bordered w-full max-w-xs"
-              value={order?.company}
-              onChange={(e) => setOrder({ ...order, company: e.target.value })}
-            />
-          </label>
-        </div>
-
-        <div className="flex gap-x-2 max-sm:flex-col">
-          <div>
-            <label className="form-control w-full max-w-xs">
-              <div className="label">
-                <span className="label-text">Address:</span>
-              </div>
-              <input
-                type="text"
-                className="input input-bordered w-full max-w-xs"
-                value={order?.adress}
-                onChange={(e) => setOrder({ ...order, adress: e.target.value })}
-              />
-            </label>
-          </div>
-
-          <div>
-            <label className="form-control w-full max-w-xs">
-              <div className="label">
-                <span className="label-text">Apartment, suite, etc. :</span>
-              </div>
-              <input
-                type="text"
-                className="input input-bordered w-full max-w-xs"
-                value={order?.apartment}
-                onChange={(e) =>
-                  setOrder({ ...order, apartment: e.target.value })
-                }
-              />
-            </label>
-          </div>
-        </div>
-
-        <div className="flex gap-x-2 max-sm:flex-col">
-          <div>
-            <label className="form-control w-full max-w-xs">
-              <div className="label">
-                <span className="label-text">City:</span>
-              </div>
-              <input
-                type="text"
-                className="input input-bordered w-full max-w-xs"
-                value={order?.city}
-                onChange={(e) => setOrder({ ...order, city: e.target.value })}
-              />
-            </label>
-          </div>
-
-          <div>
-            <label className="form-control w-full max-w-xs">
-              <div className="label">
-                <span className="label-text">Country:</span>
-              </div>
-              <input
-                type="text"
-                className="input input-bordered w-full max-w-xs"
-                value={order?.country}
-                onChange={(e) =>
-                  setOrder({ ...order, country: e.target.value })
-                }
-              />
-            </label>
-          </div>
-
-          <div>
-            <label className="form-control w-full max-w-xs">
-              <div className="label">
-                <span className="label-text">Postal Code:</span>
-              </div>
-              <input
-                type="text"
-                className="input input-bordered w-full max-w-xs"
-                value={order?.postalCode}
-                onChange={(e) =>
-                  setOrder({ ...order, postalCode: e.target.value })
-                }
-              />
-            </label>
-          </div>
-        </div>
-
-        <div>
-          <label className="form-control w-full max-w-xs">
-            <div className="label">
-              <span className="label-text">Order status</span>
-            </div>
-            <select
-              className="select select-bordered"
-              value={order?.status}
-              onChange={(e) =>
-                setOrder({
-                  ...order,
-                  status: e.target.value as
-                    | "processing"
-                    | "delivered"
-                    | "canceled",
-                })
-              }
-            >
-              <option value="processing">Processing</option>
-              <option value="delivered">Delivered</option>
-              <option value="canceled">Canceled</option>
-            </select>
-          </label>
-        </div>
-        <div>
-          <label className="form-control">
-            <div className="label">
-              <span className="label-text">Order notice:</span>
-            </div>
-            <textarea
-              className="textarea textarea-bordered h-24"
-              value={order?.orderNotice || ""}
-              onChange={(e) =>
-                setOrder({ ...order, orderNotice: e.target.value })
-              }
-            ></textarea>
-          </label>
-        </div>
-        <div>
-          {orderProducts?.map((product) => (
-            <div className="flex items-center gap-x-4" key={product?.id}>
-              <Image
-                src={product?.product?.mainImage ? `/${product?.product?.mainImage}` : "/product_placeholder.jpg"}
-                alt={product?.product?.title}
-                width={50}
-                height={50}
-                className="w-auto h-auto"
-              />
-              <div>
-                <Link href={`/product/${product?.product?.slug}`}>
-                  {product?.product?.title}
-                </Link>
-                <p>
-                  ${product?.product?.price} * {product?.quantity} items
-                </p>
-              </div>
-            </div>
-          ))}
-          <div className="flex flex-col gap-y-2 mt-10">
-            <p className="text-2xl">Subtotal: ${order?.total}</p>
-            <p className="text-2xl">Tax 20%: ${order?.total / 5}</p>
-            <p className="text-2xl">Shipping: $5</p>
-            <p className="text-3xl font-semibold">
-              Total: ${order?.total + order?.total / 5 + 5}
-            </p>
-          </div>
-          <div className="flex gap-x-2 max-sm:flex-col mt-5">
-            <button
-              type="button"
-              className="uppercase bg-blue-500 px-10 py-5 text-lg border border-black border-gray-300 font-bold text-white shadow-sm hover:bg-blue-600 hover:text-white focus:outline-none focus:ring-2"
-              onClick={updateOrder}
-            >
-              Update order
-            </button>
-            <button
-              type="button"
-              className="uppercase bg-red-600 px-10 py-5 text-lg border border-black border-gray-300 font-bold text-white shadow-sm hover:bg-red-700 hover:text-white focus:outline-none focus:ring-2"
-              onClick={deleteOrder}
-            >
-              Delete order
-            </button>
-          </div>
-        </div>
+      <div className="space-y-5">
+        <section className="rounded-lg border border-sand bg-white p-5">
+          <h2 className="mb-3 text-[15px] font-medium">Status</h2>
+          <OrderStatusControl orderId={order.id} status={order.status} mailConfigured={mailConfigured()} />
+        </section>
+        <section className="rounded-lg border border-sand bg-white p-5 text-[14px] leading-relaxed">
+          <h2 className="text-[15px] font-medium">Customer</h2>
+          <p className="mt-2">{order.name} {order.lastname}</p>
+          <p><a className="text-cognac underline" href={`mailto:${order.email}`}>{order.email}</a></p>
+          <p><a className="text-cognac underline" href={`tel:${order.phone}`}>{order.phone}</a></p>
+          <h2 className="mt-4 text-[15px] font-medium">Delivery address</h2>
+          <p className="mt-2 text-warmgrey">{order.company && <>{order.company}<br /></>}{order.adress}{order.apartment && <>, {order.apartment}</>}<br />{order.postalCode} {order.city}<br />{order.country}</p>
+        </section>
       </div>
     </div>
-  );
-};
-
-export default AdminSingleOrder;
+  </div>;
+}

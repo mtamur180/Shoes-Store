@@ -12,6 +12,8 @@ export type ProductInCart = {
   productId?: string;
   slug?: string;
   size?: string;
+  /** Database id of the chosen size (needed to place the order) */
+  sizeId?: string;
   color?: string;
   compareAtPrice?: number;
 };

@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 import { useCallback, useState } from "react";
 import CartElement from "./CartElement";
 import CartDrawer from "./CartDrawer";
-import MobileMenu from "./MobileMenu";
+import MobileMenu, { type MenuCollection } from "./MobileMenu";
 
 const iconButton = "flex h-11 w-11 items-center justify-center text-espresso hover:text-ink";
 
-export default function Header() {
+export default function Header({ collections = [] }: { collections?: MenuCollection[] }) {
   const path = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -30,27 +30,22 @@ export default function Header() {
         </div>
         <nav className="hidden flex-1 gap-7 text-[11px] font-medium uppercase tracking-[.14em] text-charcoal lg:flex">
           <Link href="/shop" className="py-3 hover:text-espresso">Shop</Link>
-          <Link href="/collections/womens-cowboy-boots" className="py-3 hover:text-espresso">Women</Link>
-          <Link href="/collections/mens-leather-boots" className="py-3 hover:text-espresso">Men</Link>
-          <Link href="/collections/alligator-boots" className="py-3 hover:text-espresso">Exotics</Link>
+          <Link href="/new-arrivals" className="py-3 hover:text-espresso">New arrivals</Link>
+          {collections.slice(0, 4).map((c) => <Link key={c.slug} href={`/collections/${c.slug}`} className="py-3 hover:text-espresso">{c.title}</Link>)}
         </nav>
 
         <Link href="/" aria-label="LUMZAE home" className="absolute left-1/2 -translate-x-1/2">
           <Image src="/brand/lumzae-horizontal-espresso.png" alt="LUMZAE" width={1720} height={532} priority sizes="(min-width:640px) 180px, 140px" className="h-9 w-auto sm:h-11 lg:h-[54px]" />
         </Link>
 
-        {/* Right: account (desktop) + cart */}
+        {/* Right: search (desktop) + cart */}
         <div className="flex flex-1 items-center justify-end gap-1 text-[11px] font-medium uppercase tracking-[.14em] text-charcoal lg:gap-5">
           <Link href="/search" className="hidden py-3 hover:text-espresso lg:block">Search</Link>
-          <Link href="/login" className="hidden py-3 hover:text-espresso lg:block">Account</Link>
-          <Link href="/login" aria-label="Account" className={`${iconButton} hidden sm:flex lg:hidden`}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
-          </Link>
           <CartElement />
         </div>
       </div>
     </header>
-    <MobileMenu open={menuOpen} onClose={closeMenu} />
+    <MobileMenu open={menuOpen} onClose={closeMenu} collections={collections} />
     <CartDrawer />
   </>;
 }

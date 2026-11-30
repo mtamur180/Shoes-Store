@@ -1,28 +1,27 @@
 "use client";
-import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { Suspense, useEffect, useState } from "react";
-import toast from "react-hot-toast";
 import { isValidEmailAddressFormat } from "@/lib/utils";
 import AuthLayout, { AuthError, AuthField, authButtonClass } from "@/components/auth/AuthLayout";
 
+// Staff-only sign-in. Customers check out as guests, so this page isn't linked from the shop.
 const LoginForm = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const { status: sessionStatus } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
+
+  // Only follow callback URLs inside the admin area
+  const callbackUrl = searchParams.get("callbackUrl") || "";
+  const target = callbackUrl.startsWith("/admin") ? callbackUrl : "/admin";
 
   useEffect(() => {
-    // Check if session expired
-    if (searchParams.get("expired") === "true") {
-      setError("Your session has expired. Please sign in again.");
-      toast.error("Your session has expired. Please sign in again.");
-    }
-    // if user has already logged in redirect to home page
-    if (sessionStatus === "authenticated") router.replace("/");
-  }, [sessionStatus, router, searchParams]);
+    if (searchParams.get("expired") === "true") setError("Your session has expired. Please sign in again.");
+    // Already signed in: admins go to the panel, anyone else back to the shop
+    if (sessionStatus === "authenticated") router.replace(session?.user?.role === "admin" ? target : "/");
+  }, [sessionStatus, session, router, searchParams, target]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -30,35 +29,23 @@ const LoginForm = () => {
     const email = String(form.get("email") || "").trim();
     const password = String(form.get("password") || "");
 
-    if (!isValidEmailAddressFormat(email)) {
-      setError("Please enter a valid email address.");
-      return;
-    }
-    if (!password || password.length < 8) {
-      setError("Your password is at least 8 characters.");
-      return;
-    }
+    if (!isValidEmailAddressFormat(email)) return setError("Please enter a valid email address.");
+    if (!password) return setError("Please enter your password.");
 
     setSubmitting(true);
     const res = await signIn("credentials", { redirect: false, email, password });
-    setSubmitting(false);
-
     if (res?.error) {
+      setSubmitting(false);
       setError("Incorrect email or password.");
-      toast.error("Incorrect email or password");
-    } else {
-      setError("");
-      toast.success("Welcome back");
+      return;
     }
+    setError("");
+    router.replace(target);
   };
 
   if (sessionStatus === "loading") return <div className="py-32 text-center text-warmgrey">Loading…</div>;
 
-  return <AuthLayout
-    title="Sign in"
-    subtitle="Sign in to track orders and check out faster."
-    footer={<>New to LUMZAE? <Link href="/register" className="border-b border-charcoal text-charcoal hover:opacity-70">Create an account</Link></>}
-  >
+  return <AuthLayout title="Admin sign in" subtitle="For LUMZAE staff. Shoppers can check out without an account.">
     <form className="space-y-5" onSubmit={handleSubmit} noValidate>
       <AuthError message={error} />
       <AuthField id="email" label="Email" type="email" autoComplete="email" required />

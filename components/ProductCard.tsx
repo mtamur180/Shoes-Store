@@ -58,7 +58,9 @@ export default function ProductCard({ item, className = "", sizes = "(min-width:
         <Link href={href} aria-label={`View ${item.title}`} className="relative block h-9 w-9 overflow-hidden rounded-full sm:h-11 sm:w-11 border border-charcoal ring-2 ring-inset ring-white">
           <Image src={item.image} alt="" fill sizes="44px" className="scale-[2.2] object-cover" />
         </Link>
-        <button type="button" aria-label={`Quick add ${item.title}`} disabled={item.inStock <= 0} onClick={quickAdd} className="-mr-1.5 flex h-10 w-10 items-center justify-center text-warmgrey transition hover:text-espresso disabled:cursor-not-allowed disabled:opacity-30"><BagPlusIcon /></button>
+        {item.hasSizes
+          ? <Link href={href} aria-label={`Choose a size for ${item.title}`} className="-mr-1.5 flex h-10 w-10 items-center justify-center text-warmgrey transition hover:text-espresso"><BagPlusIcon /></Link>
+          : <button type="button" aria-label={`Quick add ${item.title}`} disabled={item.inStock <= 0} onClick={quickAdd} className="-mr-1.5 flex h-10 w-10 items-center justify-center text-warmgrey transition hover:text-espresso disabled:cursor-not-allowed disabled:opacity-30"><BagPlusIcon /></button>}
       </div>
     </div>
   </article>;
