@@ -11,6 +11,8 @@ export type ProductCardData = {
   inStock: number;
   /** True when the shopper must pick a size on the product page */
   hasSizes?: boolean;
+  /** Badge set in admin (overrides the automatic one) */
+  badge?: string;
 };
 
 export function productImageUrl(path?: string | null): string {

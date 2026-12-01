@@ -24,15 +24,8 @@ const loadPublishedProducts = cache(async () =>
   prisma.product.findMany({ where: { isPublished: true }, include: productInclude, orderBy: { createdAt: "desc" } }),
 );
 
-/** True once at least one product is published (then demo data is no longer shown). */
-export const hasRealCatalog = cache(async () => {
-  try {
-    return (await prisma.product.count({ where: { isPublished: true } })) > 0;
-  } catch (error) {
-    console.error("Catalog unavailable, showing demo products:", error);
-    return false;
-  }
-});
+/** Demo products are switched off: the shop only shows real products from the database. */
+export const hasRealCatalog = cache(async () => true);
 
 const imagesOf = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && !!v).map(productImageUrl) : []);
 
@@ -59,6 +52,7 @@ export function toCard(product: DbProduct): ProductCardData {
     rating: ratingOf(product).rating,
     inStock: stockOf(product),
     hasSizes: product.variants.some((v) => v.sizes.length > 0),
+    badge: product.badge ?? undefined,
   };
 }
 

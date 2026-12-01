@@ -1,7 +1,6 @@
 export const dynamic = "force-dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import HolidayFavorites from "@/components/HolidayFavorites";
 import GiftGuide from "@/components/GiftGuide";
 import CollectionsCarousel from "@/components/pdp/CollectionsCarousel";
 import ProductCard from "@/components/ProductCard";
@@ -17,7 +16,6 @@ export default async function Home() {
           <div className="max-w-xl text-ivory"><p className="mb-4 text-[11px] font-medium uppercase tracking-[0.28em]">The season&apos;s essential</p><h1 className="font-editorial text-5xl leading-[.91] sm:text-7xl lg:text-8xl">Made for the long way home.</h1><p className="mt-7 max-w-md text-base leading-7 text-stone-200">Hand-finished leather. Honest materials. Boots built to collect miles, not dust.</p><Link href="/shop" className="mt-9 inline-block bg-ivory px-7 py-3 text-xs font-medium uppercase tracking-[0.18em] text-ink transition hover:bg-white">Shop boots</Link></div>
         </div>
       </section>
-      <HolidayFavorites />
       <GiftGuide />
       <CollectionsCarousel title="The World of LUMZAE" subtitle="Explore featured collections of hand-finished leathers, distinctive exotics, modern western styles, and more" cards={world.map((c) => ({ id: c.slug, eyebrow: c.eyebrow || "Collection", title: c.title, href: `/collections/${c.slug}`, image: c.image }))} />
       <section className="border-y border-sand px-6 py-8 sm:px-10 lg:px-20"><div className="mx-auto grid max-w-[1600px] gap-5 text-center text-xs font-medium uppercase tracking-[0.16em] sm:grid-cols-3"><p>Free shipping on orders $150+</p><p>Built by hand, worn for years</p><p>Easy returns within 30 days</p></div></section>

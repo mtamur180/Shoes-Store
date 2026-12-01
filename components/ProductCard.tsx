@@ -10,6 +10,7 @@ export type { ProductCardData };
 function badgeFor(item: ProductCardData): { label: string; dark: boolean } | null {
   if (item.inStock <= 0) return { label: "Sold out", dark: true };
   if (item.inStock <= 3) return { label: `Only ${item.inStock} left`, dark: true };
+  if (item.badge) return { label: item.badge, dark: false };
   if (item.rating >= 5) return { label: "Best seller", dark: false };
   return { label: "New arrival", dark: false };
 }

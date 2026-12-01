@@ -66,3 +66,6 @@ tmp/
 
 # product photo uploads (stored outside git)
 /uploads
+
+# original iPhone photos (cleaned copies live in public/products)
+/Shoes Photo
