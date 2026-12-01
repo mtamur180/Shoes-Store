@@ -253,6 +253,14 @@ export type MenuCategory = { slug: string; name: string; image: string; children
 
 const shortName = (name: string, parentName?: string) => (parentName ? name.replace(new RegExp(`^${parentName}'s\\s+`, "i"), "") : name);
 
+
+/** Built-in menu used when the database has no categories or can't be reached. */
+const SUBS: [string, string, string][] = [["Sneakers", "new-sneakers-men", "new-sneakers-women"], ["Formal", "men-formal-shoes", "women-formal-shoes"], ["Moccs", "moccs-men", "moccs-women"], ["Boots", "boots-men", "boots-women"], ["Casual", "casual-men", "casual-women"], ["Chappal", "men-chappal", "women-chappal"], ["Sandal", "men-sandal", "women-sandal"], ["Peshawari", "peshawari", "peshawari-women"]];
+const DEFAULT_TREE: MenuCategory[] = [
+  { slug: "men", name: "Men", image: "", children: SUBS.map(([name, slug]) => ({ slug, name })) },
+  { slug: "women", name: "Women", image: "", children: SUBS.map(([name, , slug]) => ({ slug, name })) },
+];
+
 /** Top-level categories with their subcategories, for the header and menu. */
 export const getCategoryTree = cache(async (): Promise<MenuCategory[]> => {
   try {
@@ -261,13 +269,14 @@ export const getCategoryTree = cache(async (): Promise<MenuCategory[]> => {
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       include: { children: { where: { slug: { not: null } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] } },
     });
+    if (!parents.length) return DEFAULT_TREE;
     return parents.map((p) => ({
       slug: p.slug!, name: p.name, image: p.image ? productImageUrl(p.image) : "",
       children: p.children.map((c) => ({ slug: c.slug!, name: shortName(c.name, p.name) })),
     }));
   } catch (error) {
     console.error("Category tree unavailable:", error);
-    return [];
+    return DEFAULT_TREE;
   }
 });
 
@@ -277,7 +286,19 @@ export async function getCategoryPage(slug: string) {
     where: { slug },
     include: { parent: true, children: { where: { slug: { not: null } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] } },
   }).catch(() => null);
-  if (!category) return null;
+  if (!category) {
+    // Built-in departments still get a page (empty until products are added)
+    const parent = DEFAULT_TREE.find((d) => d.slug === slug);
+    const owner = parent ?? DEFAULT_TREE.find((d) => d.children.some((c) => c.slug === slug));
+    if (!owner) return null;
+    const child = owner.children.find((c) => c.slug === slug);
+    return {
+      slug, title: child ? `${owner.name}'s ${child.name}` : owner.name, shortTitle: child?.name ?? owner.name, description: "", image: "",
+      parent: child ? { slug: owner.slug, name: owner.name } : null,
+      links: owner.children.map((c) => ({ slug: c.slug, name: c.name, active: c.slug === slug })),
+      products: [] as ProductCardData[],
+    };
+  }
   const ids = [category.id, ...category.children.map((c) => c.id)];
   const siblings = category.parent
     ? await prisma.category.findMany({ where: { parentId: category.parentId, slug: { not: null } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] })
