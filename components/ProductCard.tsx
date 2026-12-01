@@ -1,4 +1,5 @@
 "use client";
+import { money } from "@/lib/store-config";
 import Image from "next/image";
 import Link from "next/link";
 import { openCartDrawer } from "@/app/_zustand/cartDrawerStore";
@@ -15,7 +16,6 @@ function badgeFor(item: ProductCardData): { label: string; dark: boolean } | nul
   return { label: "New arrival", dark: false };
 }
 
-const money = (value: number) => `$${value.toLocaleString("en-US")}`;
 
 function BagPlusIcon() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">

@@ -187,7 +187,7 @@ export default function ProductForm({ initial }: { initial: ProductFormValue }) 
         </Section>
         <Section title="Price">
           <div className="grid gap-3">
-            <Field label="Price (USD)"><input type="number" min={1} step={1} className={inputClass} value={value.price} onChange={(e) => set("price", e.target.value)} required /></Field>
+            <Field label="Price (PKR)"><input type="number" min={1} step={1} className={inputClass} value={value.price} onChange={(e) => set("price", e.target.value)} required /></Field>
             <Field label="Old price (optional)" hint="Shown crossed out when higher than the price — puts the product on sale."><input type="number" min={0} step={1} className={inputClass} value={value.compareAtPrice} onChange={(e) => set("compareAtPrice", e.target.value)} /></Field>
           </div>
         </Section>

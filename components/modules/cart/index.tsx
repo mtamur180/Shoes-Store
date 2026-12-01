@@ -1,5 +1,5 @@
 "use client";
-import { STORE, shippingFor } from "@/lib/store-config";
+import { STORE, money, shippingFor } from "@/lib/store-config";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -11,7 +11,7 @@ import { productImageUrl } from "@/lib/product-card";
 import { sanitize } from "@/lib/sanitize";
 
 export const FREE_SHIPPING_THRESHOLD = STORE.freeShippingThreshold;
-export const money = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: value % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+export { money };
 
 export const CartModule = () => {
   const { products, removeFromCart, calculateTotals, total } = useProductStore();

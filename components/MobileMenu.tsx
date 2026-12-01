@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { STORE, money } from "@/lib/store-config";
 
 export type MenuCollection = { slug: string; title: string; image: string };
 export type MenuCategory = { slug: string; name: string; image: string; children: { slug: string; name: string }[] };
@@ -92,7 +93,7 @@ export default function MobileMenu({ open, onClose, categories, collections }: {
       </div>
 
       <div className="border-t border-sand px-7 py-5">
-        <p className="text-[13px] text-warmgrey">Free domestic shipping on orders over $150</p>
+        <p className="text-[13px] text-warmgrey">Free delivery on orders over {money(STORE.freeShippingThreshold)}</p>
         <Link href="/search" className="mt-3 flex min-h-[44px] items-center gap-2.5 text-[14px] text-charcoal hover:text-espresso">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
           Search

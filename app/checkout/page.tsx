@@ -1,5 +1,5 @@
 "use client";
-import { shippingFor } from "@/lib/store-config";
+import { shippingFor, money } from "@/lib/store-config";
 import Link from "next/link";
 import { useProductStore } from "../_zustand/store";
 import Image from "next/image";
@@ -183,7 +183,6 @@ const CheckoutPage = () => {
     );
   };
 
-  const money = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: value % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
   const imageSrc = (path?: string) => (!path ? "/product_placeholder.jpg" : /^https?:\/\//.test(path) || path.startsWith("/") ? path : `/${path}`);
   const shipping = shippingFor(total);
   const grandTotal = total + shipping;
@@ -210,7 +209,7 @@ const CheckoutPage = () => {
             <dl className="mt-7 space-y-3 border-t border-sand pt-6 text-[15px]">
               <div className="flex justify-between"><dt className="text-warmgrey">Subtotal</dt><dd>{money(total)}</dd></div>
               <div className="flex justify-between"><dt className="text-warmgrey">Shipping</dt><dd>{shipping ? money(shipping) : "Free"}</dd></div>
-              <div className="flex items-baseline justify-between border-t border-sand pt-4"><dt className="text-[17px]">Total</dt><dd className="text-[22px] font-medium"><span className="mr-2 text-[12px] font-normal text-warmgrey">USD</span>{money(grandTotal)}</dd></div>
+              <div className="flex items-baseline justify-between border-t border-sand pt-4"><dt className="text-[17px]">Total</dt><dd className="text-[22px] font-medium">{money(grandTotal)}</dd></div>
             </dl>
           </div>
         </section>

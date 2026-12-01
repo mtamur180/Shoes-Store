@@ -112,8 +112,8 @@ export default function FilterSortDrawer() {
             </div>
           </Section>
           <Section title="Price">
-            <div className="flex items-center justify-between text-[14px] text-warmgrey"><span>$0</span><span>Up to <strong className="font-medium text-charcoal">${draft.price.toLocaleString("en-US")}</strong></span></div>
-            <input type="range" min={0} max={SHOP_MAX_PRICE} step={10} value={draft.price} aria-label="Maximum price" onChange={(event) => setDraft({ ...draft, price: Number(event.target.value) })} className="mt-3 w-full accent-espresso" />
+            <div className="flex items-center justify-between text-[14px] text-warmgrey"><span>Rs 0</span><span>Up to <strong className="font-medium text-charcoal">Rs {draft.price.toLocaleString("en-PK")}</strong></span></div>
+            <input type="range" min={0} max={SHOP_MAX_PRICE} step={500} value={draft.price} aria-label="Maximum price" onChange={(event) => setDraft({ ...draft, price: Number(event.target.value) })} className="mt-3 w-full accent-espresso" />
           </Section>
           <Section title="Rating">
             <div className="flex flex-wrap gap-2">

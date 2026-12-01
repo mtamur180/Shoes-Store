@@ -1,10 +1,10 @@
 // Store-wide settings. Change values here (or via env vars) — everything else reads from this file.
 export const STORE = {
   name: "LUMZAE",
-  currency: "USD",
-  freeShippingThreshold: Number(process.env.FREE_SHIPPING_THRESHOLD ?? 150),
+  currency: "PKR",
+  freeShippingThreshold: Number(process.env.FREE_SHIPPING_THRESHOLD ?? 5000),
   /** Flat shipping fee for orders under the free-shipping threshold */
-  flatShipping: Number(process.env.FLAT_SHIPPING_FEE ?? 15),
+  flatShipping: Number(process.env.FLAT_SHIPPING_FEE ?? 250),
   returnDays: 30,
   /** Shown on the Contact page and in emails — fill these in via env vars */
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@lumzae.com",
@@ -27,7 +27,8 @@ export function shippingFor(subtotal: number) {
   return subtotal >= STORE.freeShippingThreshold || subtotal === 0 ? 0 : STORE.flatShipping;
 }
 
-export const money = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: value % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+/** Prices are whole Pakistani rupees, shown as "Rs 4,999". */
+export const money = (value: number) => `Rs ${Math.round(value).toLocaleString("en-PK")}`;
 
 /** Badge colours for order statuses (admin) */
 export const STATUS_TONE: Record<string, string> = {

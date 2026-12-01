@@ -1,4 +1,5 @@
 "use client";
+import { money } from "@/lib/store-config";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -11,7 +12,6 @@ const RETURN_DAYS = 30;
 /** Standard shipping estimate shown in the cart, in calendar days from today. */
 const SHIPPING_ESTIMATE_DAYS: [number, number] = [5, 12];
 
-const money = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: value % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const shortDate = (date: Date) => date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 const addDays = (days: number) => { const date = new Date(); date.setDate(date.getDate() + days); return date; };
 
@@ -115,7 +115,7 @@ export default function CartDrawer() {
         </p>
         <Link href="/checkout" onClick={closeCart} className="mt-4 flex items-center justify-center gap-3 bg-espresso py-5 text-[13px] font-medium uppercase tracking-[.14em] text-white transition hover:bg-ink">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1" /><path d="M5.5 7V5a2.5 2.5 0 015 0v2" /></svg>
-          Checkout <span aria-hidden="true">·</span> {money(total)} USD
+          Checkout <span aria-hidden="true">·</span> {money(total)}
         </Link>
         <button type="button" onClick={closeCart} className="mt-3 w-full py-2 text-[11px] uppercase tracking-[.14em] text-warmgrey hover:text-espresso">Continue shopping</button>
       </div>}

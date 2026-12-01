@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useState } from "react";
 import CartElement from "./CartElement";
+import { STORE, money } from "@/lib/store-config";
 import CartDrawer from "./CartDrawer";
 import MobileMenu, { type MenuCategory, type MenuCollection } from "./MobileMenu";
 
@@ -16,7 +17,7 @@ export default function Header({ collections = [], categories = [] }: { collecti
   if (path.startsWith("/admin")) return null;
 
   return <>
-    <div className="bg-espresso px-4 py-2 text-center text-[11px] font-medium uppercase tracking-[.14em] text-ivory">Free domestic shipping on orders over $150</div>
+    <div className="bg-espresso px-4 py-2 text-center text-[11px] font-medium uppercase tracking-[.14em] text-ivory">Free delivery on orders over {money(STORE.freeShippingThreshold)}</div>
     <header className="sticky top-0 z-50 border-b border-sand bg-ivory/95 backdrop-blur">
       <div className="relative mx-auto flex h-16 max-w-[1600px] items-center justify-between px-2 sm:px-5 lg:h-20 lg:px-8">
         {/* Left: menu button (all sizes), search on phones, Men / Women / Sale on desktop */}
