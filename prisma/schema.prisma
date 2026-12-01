@@ -113,9 +113,21 @@ model customer_order_product {
 }
 
 model Category {
-  id       String    @id @default(uuid())
-  name     String    @unique
-  products Product[] // Define a one-to-many relationship
+  id          String     @id @default(uuid())
+  name        String     @unique
+  // Web address: /collections/<slug>
+  slug        String?
+  description String     @default("") @db.Text
+  image       String     @default("")
+  sortOrder   Int        @default(0)
+  // Parent category (e.g. Men) — null for top-level categories
+  parentId    String?
+  parent      Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Category[] @relation("CategoryTree")
+  products    Product[]
+
+  @@index([slug])
+  @@index([parentId])
 }
 
 model Wishlist {

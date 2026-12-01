@@ -5,7 +5,7 @@ import { getServerSession } from "next-auth/next";
 import 'svgmap/dist/svgMap.min.css';
 import SessionProvider from "@/utils/SessionProvider";
 import Header from "@/components/Header";
-import { listCollections } from "@/lib/catalog";
+import { getCategoryTree, listCollections } from "@/lib/catalog";
 import Footer from "@/components/Footer";
 import Providers from "@/Providers";
 import SessionTimeoutWrapper from "@/components/SessionTimeoutWrapper";
@@ -26,13 +26,16 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const session = await getServerSession();
-  const menuCollections = (await listCollections("menu")).map(({ slug, title, image }) => ({ slug, title, image }));
+  const [menuCollections, categories] = await Promise.all([
+    listCollections("menu").then((rows) => rows.map(({ slug, title, image }) => ({ slug, title, image }))),
+    getCategoryTree(),
+  ]);
   return (
     <html lang="en" data-theme="light">
       <body className={`${cormorant.variable} ${instrumentSans.variable} font-sans`}>
         <SessionProvider session={session}>
           <SessionTimeoutWrapper />
-          <Header collections={menuCollections} />
+          <Header collections={menuCollections} categories={categories} />
           <Providers>
             {children}
           </Providers>

@@ -13,7 +13,7 @@ import type { MaterialStory, PdpProduct, StoryStyle } from "@/components/pdp/typ
 export type SortKey = "defaultSort" | "newest" | "titleAsc" | "titleDesc" | "lowPrice" | "highPrice";
 
 const productInclude = {
-  category: { select: { name: true } },
+  category: { select: { name: true, slug: true, parent: { select: { slug: true } } } },
   variants: { orderBy: { sortOrder: "asc" as const }, include: { sizes: { orderBy: { sortOrder: "asc" as const } } } },
   reviews: { where: { status: "approved" }, select: { rating: true } },
 };
@@ -91,7 +91,7 @@ export async function listProducts(options: ListOptions = {}) {
   if (await hasRealCatalog()) {
     let products = await loadPublishedProducts();
     if (category) {
-      products = products.filter((p) => p.category && slugify(p.category.name) === category);
+      products = products.filter((p) => p.category && (p.category.slug === category || p.category.parent?.slug === category || slugify(p.category.name) === category));
       categoryName = products[0]?.category?.name ?? "";
     }
     cards = products.map(toCard);
@@ -245,4 +245,63 @@ export async function getCollection(slug: string) {
 export async function allProductSlugs() {
   if (!(await hasRealCatalog())) return demoShoes.map((s) => s.slug);
   return (await loadPublishedProducts()).map((p) => p.slug);
+}
+
+// ---------------- Categories (Men / Women → subcategories) ----------------
+
+export type MenuCategory = { slug: string; name: string; image: string; children: { slug: string; name: string }[] };
+
+const shortName = (name: string, parentName?: string) => (parentName ? name.replace(new RegExp(`^${parentName}'s\\s+`, "i"), "") : name);
+
+/** Top-level categories with their subcategories, for the header and menu. */
+export const getCategoryTree = cache(async (): Promise<MenuCategory[]> => {
+  try {
+    const parents = await prisma.category.findMany({
+      where: { parentId: null, slug: { not: null } },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      include: { children: { where: { slug: { not: null } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] } },
+    });
+    return parents.map((p) => ({
+      slug: p.slug!, name: p.name, image: p.image ? productImageUrl(p.image) : "",
+      children: p.children.map((c) => ({ slug: c.slug!, name: shortName(c.name, p.name) })),
+    }));
+  } catch (error) {
+    console.error("Category tree unavailable:", error);
+    return [];
+  }
+});
+
+/** A category page: the category, its subcategories (or siblings) and all products in it and below it. */
+export async function getCategoryPage(slug: string) {
+  const category = await prisma.category.findFirst({
+    where: { slug },
+    include: { parent: true, children: { where: { slug: { not: null } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] } },
+  }).catch(() => null);
+  if (!category) return null;
+  const ids = [category.id, ...category.children.map((c) => c.id)];
+  const siblings = category.parent
+    ? await prisma.category.findMany({ where: { parentId: category.parentId, slug: { not: null } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] })
+    : [];
+  const products = (await loadPublishedProducts()).filter((p) => ids.includes(p.categoryId)).map(toCard);
+  const parentName = category.parent?.name;
+  return {
+    slug: category.slug!,
+    title: parentName ? `${parentName}'s ${shortName(category.name, parentName)}` : category.name,
+    shortTitle: shortName(category.name, parentName),
+    description: category.description,
+    image: category.image ? productImageUrl(category.image) : "",
+    parent: category.parent?.slug ? { slug: category.parent.slug, name: category.parent.name } : null,
+    // Chips under the title: a parent shows its subcategories, a subcategory shows its siblings
+    links: (category.parent ? siblings : category.children).map((c) => ({ slug: c.slug!, name: shortName(c.name, parentName ?? category.name), active: c.id === category.id })),
+    products,
+  };
+}
+
+/** Everything on sale (old price higher than price), biggest discount first. */
+export async function saleProducts() {
+  const cards = (await hasRealCatalog())
+    ? (await loadPublishedProducts()).map(toCard)
+    : demoShoes.map(toProductCardData);
+  const discount = (c: ProductCardData) => (c.compareAtPrice && c.compareAtPrice > c.price ? (c.compareAtPrice - c.price) / c.compareAtPrice : 0);
+  return cards.filter((c) => discount(c) > 0).sort((a, b) => discount(b) - discount(a) || b.compareAtPrice! - b.price - (a.compareAtPrice! - a.price));
 }

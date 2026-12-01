@@ -8,7 +8,7 @@ import { Field, ImageUploader, PageHeader, Section, api, btnDanger, btnPrimary, 
 
 type SizeRow = { id?: string; size: string; stock: number };
 type VariantRow = { id?: string; color: string; colorHex: string; images: string[]; sizes: SizeRow[] };
-type Category = { id: string; name: string };
+type Category = { id: string; name: string; parentId: string | null };
 
 export type ProductFormValue = {
   id?: string;
@@ -45,7 +45,8 @@ export default function ProductForm({ initial }: { initial: ProductFormValue }) 
     api<Category[]>("/api/admin/categories").then((rows) => {
       if (!rows) return;
       setCategories(rows);
-      setValue((v) => (v.categoryId || !rows[0] ? v : { ...v, categoryId: rows[0].id }));
+      const firstSub = rows.find((r) => r.parentId) ?? rows[0];
+      setValue((v) => (v.categoryId || !firstSub ? v : { ...v, categoryId: firstSub.id }));
     });
   }, []);
 
@@ -193,7 +194,12 @@ export default function ProductForm({ initial }: { initial: ProductFormValue }) 
         <Section title="Category">
           <select className={inputClass} value={value.categoryId} onChange={(e) => set("categoryId", e.target.value)}>
             {!categories.length && <option value="">No categories yet</option>}
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {categories.filter((c) => !c.parentId).map((parent) => {
+              const subs = categories.filter((c) => c.parentId === parent.id);
+              return subs.length
+                ? <optgroup key={parent.id} label={parent.name}>{subs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>
+                : <option key={parent.id} value={parent.id}>{parent.name}</option>;
+            })}
           </select>
           <Link href="/admin/categories" className="mt-2 inline-block text-[13px] text-cognac underline">Manage categories</Link>
         </Section>
