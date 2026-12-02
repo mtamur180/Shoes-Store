@@ -18,7 +18,7 @@ const rowClass = "flex min-h-[52px] w-full items-center justify-between font-edi
  * Slide-in menu from the left (all screen sizes).
  * Level 1: Men, Women, Sale… — tapping a parent opens level 2 with its subcategories.
  */
-export default function MobileMenu({ open, onClose, categories, collections }: { open: boolean; onClose: () => void; categories: MenuCategory[]; collections: MenuCollection[] }) {
+export default function MobileMenu({ open, onClose, categories }: { open: boolean; onClose: () => void; categories: MenuCategory[]; collections?: MenuCollection[] }) {
   const pathname = usePathname();
   const closeButton = useRef<HTMLButtonElement>(null);
   const [active, setActive] = useState<string | null>(null);
@@ -64,15 +64,6 @@ export default function MobileMenu({ open, onClose, categories, collections }: {
             <li><Link href="/shop" className="flex min-h-[44px] items-center text-charcoal hover:text-espresso">Shop all</Link></li>
             <li><Link href="/track-order" className="flex min-h-[44px] items-center text-charcoal hover:text-espresso">Track your order</Link></li>
           </ul>
-          {collections.length > 0 && <>
-            <p className="mt-8 text-[11px] uppercase tracking-[.14em] text-warmgrey">Explore</p>
-            <div className="-mx-7 mt-4 flex snap-x scroll-px-7 gap-3 overflow-x-auto px-7 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {collections.map((collection) => <Link key={collection.slug} href={`/collections/${collection.slug}`} className="w-[62%] shrink-0 snap-start">
-                <div className="relative aspect-[4/5] overflow-hidden bg-sand"><Image src={collection.image} alt={collection.title} fill sizes="260px" className="object-cover" /></div>
-                <p className="font-editorial mt-2.5 text-[17px] leading-tight text-charcoal">{collection.title}</p>
-              </Link>)}
-            </div>
-          </>}
         </div>
 
         {/* Level 2: subcategories of the chosen parent */}
